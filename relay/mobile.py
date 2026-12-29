@@ -71,7 +71,7 @@ class ReceiptLog:
             tmp.replace(path)
         except OSError:pass
 
-    def web(self):
+    def snapshot(self):
         return dict(events=[[name,count] for _,name,count in self.groups],
                     sentEvents=[[name,count] for _,name,count in self.sent_groups],
                     diagnostic=self.stats.copy())

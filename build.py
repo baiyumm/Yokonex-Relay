@@ -26,7 +26,7 @@ def pack(name,items):
 def relay():
     yield Path("README.md"),"README.md"
     for p in sorted(Path("relay").iterdir()):
-        if p.is_file() and not p.name.startswith("test_") and p.suffix in (".py",".pyw",".mjs",".ico",".csv",".html",".cmd"):
+        if p.is_file() and not p.name.startswith("test_") and p.suffix in (".py",".pyw",".mjs",".ico",".csv",".cmd"):
             yield p,p.name
     for folder in [".deps","mobile_lib","mobile_runtime","mobile_sdk"]:
         for p in files(vendor/folder):
@@ -42,5 +42,5 @@ for n,v in (("mobile_runtime","22.22.0"),("mobile_sdk","3.6.7")):
     assert json.loads((vendor/n/"package.json").read_text("utf8"))["version"]==v
 for n in (".deps/bleak/__init__.py","mobile_lib/segno/__init__.py","mobile_runtime/bin/node.exe","mobile_sdk/index.js"):
     assert (vendor/n).is_file()
-pack("Yokonex-Relay-Local-2.7.0",relay())
+pack("Yokonex-Relay-Local-2.7.1",relay())
 pack("yokonex_isaac",[(Path("plugin/yokonex_isaac")/n,n) for n in ("main.lua","metadata.xml")])

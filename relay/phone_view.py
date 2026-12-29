@@ -16,7 +16,7 @@ def build(app,page,ui):
     a,left=ui.panel(area,16);a.grid(row=0,column=0,sticky="news",padx=px((0,6)))
     c,right=ui.panel(area,16);c.grid(row=0,column=1,sticky="news",padx=px((6,0)))
     l(left,"役次元 App",13,ui.INK,True).pack(anchor="w")
-    l(left,"下面仅填连接码。扫码请直接点「生成二维码」。",9,ui.SUB).pack(anchor="w",pady=px(6))
+    l(left,"用役次元「扫码连接」扫电脑二维码，或在下方粘贴连接码。",9,ui.SUB).pack(anchor="w",pady=px(6))
     entry=tk.Entry(left,show="●",bg=ui.BG,fg=ui.INK,font=(ui.F,11),bd=0)
     entry.pack(fill="x",ipady=px(7))
     bar=b(left);bar.pack(fill="x",pady=px(8))
@@ -119,7 +119,7 @@ def build(app,page,ui):
         if not m.mapping or single and key not in m.mapping:note("请先绑定并保存指令。");return
         if app.radio.armed():note("请先锁定蓝牙转发。");return
         proc=m.proc
-        msg=f"发送一次「{EVENTS[key]}」→ {m.mapping[key]}" if single else f"持续转发 {len(m.mapping)} 项已绑定事件，直到关闭联动或断开连接。关闭手机网页不会关闭联动"
+        msg=f"发送一次「{EVENTS[key]}」→ {m.mapping[key]}" if single else f"持续转发 {len(m.mapping)} 项已绑定事件，直到关闭联动或断开连接。需要停止时请点「关闭联动」"
         if messagebox.askokcancel("确认向手机发送？",msg+"。手机可能立即执行设备动作。请核对 App 配置，关闭重复联动。电脑急停不能撤回已发送的消息。",default="cancel",parent=app.root) and proc is m.proc and m.online:
             if single:note(EVENTS[key]+" · "+m.send(key))
             elif m.start(True):note("联动已开启，持续转发新增事件，跳过历史日志。")
@@ -128,7 +128,7 @@ def build(app,page,ui):
     prev=btn(controls,"离线预览",preview,width=110);prev.pack(side="left")
     live=btn(controls,"开始联动",allow,ui.BLUE,width=155);live.pack(side="right")
     note("可先离线预览，无需 GameHub 或手机。")
-    messages={"online":"IM 已就绪，请点「开始联动」转发游戏事件。","offline":"IM 已离线，请重新登录。","login_failed":"登录失败或扫码过期，请检查连接码及网络。","timeout":"请求超时，已断开，不重试。","sent":"IM 已接收，手机执行情况请在 App 确认。","failed":"发送失败，已断开，不补发。","closed":"登录组件已退出。","kicked":"账号已在其他位置登录。"}
+    messages={"online":"IM 在线。手机停留在游戏详情页，电脑点「开始联动」。","offline":"IM 已离线，请重新登录。","login_failed":"登录失败或扫码过期，请检查连接码及网络。","timeout":"请求超时，已断开，不重试。","sent":"IM 已接收，手机执行情况请在 App 确认。","failed":"发送失败，已断开，不补发。","closed":"登录组件已退出。","kicked":"账号已在其他位置登录。"}
     messages.update(qr_rejected="扫码申请未通过，请核对游戏唯一码或平台权限。",qr_network="扫码服务连接失败，请检查网络后重试。",qr_expired="二维码已过期，请重新生成。",qr_auth="扫码已完成，但登录失败，请尝试连接码登录。")
     def refresh():
         for t,v in m.state():
@@ -146,7 +146,6 @@ def build(app,page,ui):
         if m.linked and app.radio.armed():
             m.linked=False;note("手机自动联动已结束。")
         for msg in m.events():note(msg)
-        if getattr(app,"guide",None) and app.guide.server:app.guide.server.publish(m)
         status.config(text="IM 在线" if m.online else "连接中…" if m.proc else "未登录",fg=ui.GREEN if m.online else ui.SUB)
         badge.config(text="联动中" if m.linked else "联动已关闭",fg=ui.RED if m.linked else ui.SUB)
         prev.config(text="停止预览" if m.preview and not m.linked else "仅预览" if m.linked else "离线预览")

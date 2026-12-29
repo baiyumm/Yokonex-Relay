@@ -77,16 +77,16 @@ class ReceiptTests(unittest.TestCase):
         log=ReceiptLog()
         for seq,marker in enumerate([b'ROOM',b'ROOM',b'DIED',b'ROOM']):
             log.track(seq,MARKERS[marker],marker.decode())
-            before=log.web()['events']
+            before=log.snapshot()['events']
             log.confirm(seq)
             self.assertTrue(log.sent(seq))
             self.assertFalse(log.sent(seq))
-            self.assertEqual(sum(count for _,count in log.web()["sentEvents"]),seq+1)
+            self.assertEqual(sum(count for _,count in log.snapshot()["sentEvents"]),seq+1)
             log.confirm(700)
-            self.assertEqual(log.web()['events'],before)
+            self.assertEqual(log.snapshot()['events'],before)
             log.confirm(seq)
             log.confirm(seq)
-        self.assertEqual(log.web()['events'],[['进入房间',1],['玩家死亡',1],['进入房间',2]])
+        self.assertEqual(log.snapshot()['events'],[['进入房间',1],['玩家死亡',1],['进入房间',2]])
         self.assertEqual(log.stats['confirmed'],4)
         self.assertEqual(log.stats['sent'],4)
 
@@ -98,9 +98,9 @@ class ReceiptTests(unittest.TestCase):
             log.sent(seq)
             log.confirm(seq)
         log.diagnostic(dict(kind='json',fields=['battery','private']))
-        self.assertEqual(len(log.web()['events']),60)
+        self.assertEqual(len(log.snapshot()['events']),60)
         self.assertEqual(log.stats['fields'],['battery'])
-        self.assertNotIn('private',str(log.web()))
+        self.assertNotIn('private',str(log.snapshot()))
 
     def test_pipe_isolation(self):
         from unittest.mock import Mock
@@ -115,9 +115,9 @@ class ReceiptTests(unittest.TestCase):
                 m.queue.put((proc,kind,v))
             list(m.state())
             self.assertEqual(m.receipts.groups,[])
-            self.assertEqual(m.receipts.web()["sentEvents"],[["进入房间",1]])
+            self.assertEqual(m.receipts.snapshot()["sentEvents"],[["进入房间",1]])
             m.queue.put((m.proc,'peer_read',m.sequence))
             list(m.state())
-            self.assertEqual(m.receipts.web()['events'],[['进入房间',1]])
+            self.assertEqual(m.receipts.snapshot()['events'],[['进入房间',1]])
             self.assertTrue(m.online)
             self.assertNotIn('custom',(Path(d)/'im-diagnostic.json').read_text())

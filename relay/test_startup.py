@@ -6,15 +6,18 @@ import receiver, connection
 
 class StartupTests(unittest.TestCase):
     def test_manual_start(self):
-        for args,page in [(['--home'],0),(['--connect'],2),(['--connect','--radio'],3),(['--phone'],4),(['--guide'],5),([],0)]:
+        for args,page in [(['--home'],0),(['--connect'],2),(['--connect','--radio'],3),(['--phone'],4),([],0)]:
             with self.subTest(args=args):
                 root=tk.Tk()
                 root.withdraw()
                 wake=Mock(return_value=False)
-                with patch.object(sys,'argv',['simulator.pyw',*args]),patch.object(tk,'Tk',return_value=root),patch.object(root,'mainloop'),patch('connection.instance',return_value=wake),patch('connection.open_relay',side_effect=receiver.listen),patch('connection.start_gamehub',return_value='') as start,patch('connection.sync',return_value=connection.Link('OK','ready',4,5)) as sync,patch('bluetooth_link.direct_idle',return_value=True),patch('guide_view.GuideView.scan'):
+                with patch.object(sys,'argv',['simulator.pyw',*args]),patch.object(tk,'Tk',return_value=root),patch.object(root,'mainloop'),patch('connection.instance',return_value=wake),patch('connection.open_relay',side_effect=receiver.listen),patch('connection.start_gamehub',return_value='') as start,patch('connection.sync',return_value=connection.Link('OK','ready',4,5)) as sync,patch('bluetooth_link.direct_idle',return_value=True):
                     app=runpy.run_path(str(Path(__file__).with_name('simulator.pyw')),run_name='__main__')['app']
                     try:
                         self.assertEqual(app.current,page)
+                        self.assertEqual(len(app.tabs),5)
+                        self.assertFalse(hasattr(app,"guide"))
+                        self.assertFalse(app.mobile.linked)
                         self.assertFalse(app.link_active or app.auto.get() or app.start_requested or app.checking)
                         if app.wake:
                             app.wake.return_value=True

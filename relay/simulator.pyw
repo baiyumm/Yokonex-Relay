@@ -8,7 +8,7 @@ from connection import open_relay, instance, start_gamehub, sync, INVALID
 from lab import self_test,test_fleet
 from follow import Follower
 import ctypes
-import bluetooth_link,radio_view,phone_view,guide_view
+import bluetooth_link,radio_view,phone_view
 from types import SimpleNamespace
 
 # 在创建第一个 Tk 窗口前接管 DPI，避免 Windows 放大低分辨率窗口位图。
@@ -152,7 +152,7 @@ class App:
         self.revision=-1
         self.items=[]
         self.graph_key=None
-        root.title("Yokonex Relay   ·   设备中继中心  2.7.0 本地版")
+        root.title("Yokonex Relay   ·   设备中继中心  2.7.1 本地版")
         root.geometry(size(min(1050,int((root.winfo_screenwidth()-36)/scale)),min(758,int((root.winfo_screenheight()-94)/scale))))
         root.minsize(px(942),px(685))
         root.configure(bg=BG)
@@ -174,7 +174,7 @@ class App:
         nav=box(head,bg="#eaecfa")
         nav.place(relx=.46,rely=.5,anchor="center")
         self.tabs=[]
-        for i,text in enumerate(["虚拟设备","接收记录","网关连接","蓝牙中继","手机联动","网页服务"]):
+        for i,text in enumerate(["虚拟设备","接收记录","网关连接","蓝牙中继","手机联动"]):
             tab=Button(nav,text,lambda k=i:self.page(k),nav["bg"],SUB,74,32)
             tab.pack(side="left",padx=px(2),pady=px(3))
             self.tabs.append(tab)
@@ -196,7 +196,7 @@ class App:
         self.body=body=box(root)
         body.pack(fill="both",expand=True,padx=px(37),pady=px((14,0)))
         self.pages=[box(body) for _ in self.tabs]
-        home,history,gateway_page,radio_page,phone_page,guide_page=self.pages
+        home,history,gateway_page,radio_page,phone_page=self.pages
         row=title_row(home,"DEVICE SIMULATOR","虚拟设备")
         self.link=Button(row,"启动并连接 GameHub",self.attach,BLUE, width=181,height=38)
         self.link.pack(side="right")
@@ -325,7 +325,6 @@ class App:
             label(p,text,10,SUB).pack(anchor="w",pady=px((9,0)))
         phone_view.build(self,phone_page,SimpleNamespace(**globals()))
         radio_view.build(self,radio_page,SimpleNamespace(**globals()))
-        self.guide=guide_view.GuideView(self,guide_page,SimpleNamespace(**globals()))
         self.page(2 if connect else 0)
         self.switch("EMS")
         self.refresh()
@@ -377,10 +376,7 @@ class App:
             self.message("扫描与连接不会启动马达。Esc 可锁定转发并停止所有模拟。")
         else:
             self.dock.pack(before=self.body,fill="x",padx=px(37),pady=px((14,0)))
-        if k==4:self.message("登录使用役次元与腾讯 IM。连接码仅用于本次会话，急停不能撤回已发消息。")
-        if k==5:
-            self.message("热点 HTTPS 支持从役次元登录 IM。普通扫码不登录。急停后需重启网页服务才能再次从 App 登录。")
-            if not self.guide.networks:self.guide.scan()
+        if k==4:self.message("请让役次元停留在有「扫码连接」的游戏详情页。急停不能撤回已发送的指令。")
         self.current=k
         for i,(p,t) in enumerate(zip(self.pages,self.tabs)):
             if i==k:p.place(x=0,y=0,relwidth=1,relheight=1)
@@ -667,7 +663,6 @@ class App:
 
 
     def close(self):
-        self.guide.stop()
         self.mobile.close()
         self.radio.stop()
         if self.lockout or self.radio.busy:
@@ -686,17 +681,13 @@ if __name__=="__main__":
     connect="--connect" in sys.argv and not {"--self-test","--test-all"}.intersection(sys.argv)
     phone="--phone" in sys.argv
     home="--home" in sys.argv
-    guide="--guide" in sys.argv
-    wake=instance("--radio" in sys.argv,phone,connect) if (connect or phone or home or guide) and sys.platform=="win32" else None
+    wake=instance("--radio" in sys.argv,phone,connect) if (connect or phone or home) and sys.platform=="win32" else None
     win=tk.Tk()
     app=App(win,connect,wake)
     if "--radio" in sys.argv:app.page(3)
     if "--self-test" in sys.argv:win.after(400,app.runlab)
     if "--test-all" in sys.argv:win.after(400,app.runall)
     if phone:app.page(4)
-    if guide:
-        app.page(5)
-        app.guide.auto=True
     win.mainloop()
 
 
