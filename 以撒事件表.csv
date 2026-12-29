@@ -1,0 +1,15 @@
+﻿序号,事件,触发条件,手机建议指令 ID,游戏日志标记,GameHub 事件键,GameHub 指令 ID
+1,惩罚性伤害,正常受击并确认损血，含肩衣补心判定,player_damaged,DAMAGED,isaac_rep_plus.player_damaged,isaac-rep-plus-player-damaged
+2,玩家死亡,致命伤优先死亡，复活后可再触发,player_died,DIED,isaac_rep_plus.player_died,isaac-rep-plus-player-died
+3,运营性伤害,献祭、卖血、诅咒门等代价扣血,resource_damage,COST,isaac_rep_plus.resource_damage,isaac-rep-plus-resource-damage
+4,进入房间,房间首次进入，含无怪房。刺门实际扣血后合并,room_entered,ROOM,isaac_rep_plus.room_entered,isaac-rep-plus-room-entered
+5,进入新层,新局或换层，不重复报告进房,floor_entered,LEVEL,isaac_rep_plus.floor_entered,isaac-rep-plus-floor-entered
+6,拾取掉落物,获得心、钱、炸弹、钥匙、卡牌等,pickup_collected,DROP,isaac_rep_plus.pickup_collected,isaac-rep-plus-pickup-collected
+7,拾取道具,从底座获得道具，包括替换,collectible_gained,ITEM,isaac_rep_plus.collectible_gained,isaac-rep-plus-collectible-gained
+8,使用主动道具,主槽主动道具使用,active_used,ACTIVE,isaac_rep_plus.active_used,isaac-rep-plus-active-used
+9,使用副手主动道具,口袋主动或次槽主动使用,pocket_active_used,POCKET,isaac_rep_plus.pocket_active_used,isaac-rep-plus-pocket-active-used
+10,使用副手消耗品,卡牌、药丸、符文使用,consumable_used,CONSUMABLE,isaac_rep_plus.consumable_used,isaac-rep-plus-consumable-used
+11,炸弹爆炸,自放炸弹或即爆炸弹等爆炸,bomb_exploded,BOMB,isaac_rep_plus.bomb_exploded,isaac-rep-plus-bomb-exploded
+12,完成交易,成交优先，不重复报告对应拾取，含免费交易,trade_completed,TRADE,isaac_rep_plus.trade_completed,isaac-rep-plus-trade-completed
+13,里雅各幽灵（每3秒）,里雅各被黑暗以扫撞成幽灵，每90更新帧，白火除外,jacob_ghost,GHOST,isaac_rep_plus.jacob_ghost,isaac-rep-plus-jacob-ghost
+14,妈腿踩下,Boss、女祭司、铲子等原版妈腿落地，每脚一次,mom_stomp,STOMP,isaac_rep_plus.mom_stomp,isaac-rep-plus-mom-stomp

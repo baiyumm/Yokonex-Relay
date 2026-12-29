@@ -1,0 +1,10 @@
+{$SITE_HOST} {
+    root * /srv
+    header {
+        Referrer-Policy "no-referrer"
+        Cache-Control "no-store"
+        X-Content-Type-Options "nosniff"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+    file_server
+}

@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=referrer content=no-referrer><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><link rel="icon" href="data:,"><title>设备中继中心 2.6.3 · 详细连接教程</title>
+<script>if(location.search)history.replaceState(null,'',location.pathname+location.hash)</script>
+<style>
+*{box-sizing:border-box}body{background:#f2f4fd;color:#1c2349;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0}main{max-width:650px;margin:auto;padding:22px 16px 48px}header{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:650}header small{margin-left:auto;color:#646b89}svg{width:30px;height:30px}article{background:linear-gradient(120deg,#424ba8,#686ede 72%,#8c86ed);padding:23px;color:white;border-radius:23px;position:relative;overflow:hidden;margin:20px 0}article svg{position:absolute;right:-26px;bottom:-30px;width:165px;height:165px;opacity:.15;transform:rotate(-12deg)}article small{letter-spacing:2px;color:#dce0ff}h1{font-size:clamp(22px,5vw,29px);margin:5px 0}article p{margin:0;color:#ebeaff;font-size:13px}button,input{font:inherit;color:inherit;border:none;border-radius:12px;padding:10px;background:#edf0ff;cursor:pointer}nav{display:flex;padding:4px;background:#e4e8fa;border-radius:16px;gap:3px}nav button{flex:1;background:none;padding:9px 2px;font-weight:600;font-size:14px;white-space:nowrap}nav .on{background:white;color:#4b53c8;box-shadow:0 2px 6px #172f7a10}section{margin-top:15px}aside,details,.card{background:#fff;border:1px solid #e3e6f8;border-radius:18px;padding:17px;margin:10px 0}h2{font-size:17px;margin:0 0 6px}p{margin:4px 0;color:#606886}b{color:#4d58c4}code{font:14px Consolas,monospace;overflow-wrap:anywhere;color:#4754c1}summary{font-weight:650;cursor:pointer}details p{padding-top:9px}input{width:100%;background:white;border:1px solid #dce0f7;cursor:text;padding:12px}button.copy{font-size:13px;color:#4b58c2;margin-left:auto;padding:7px 12px;white-space:nowrap}.flex{display:flex;gap:8px;align-items:center}footer{text-align:center;font-size:12px;color:#747b98;margin-top:22px}.step{display:flex;gap:12px}.step span{background:#eef0ff;color:#5361d1;min-width:32px;height:32px;text-align:center;line-height:32px;font-weight:700;border-radius:50%}aside{background:#e9edff;font-size:14px}small{color:#697091}button:focus-visible{outline:2px solid #454fc8}
+ 
+nav{position:sticky;top:0;z-index:1}h2[id]{scroll-margin-top:68px;margin:25px 0 12px;font-size:19px}
+.step>div,.flex code{min-width:0}.step span{min-width:28px;height:28px;line-height:28px}
+p{color:#4d5571;margin:8px 0}.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:14px}
+.choices button{font-weight:600;color:#4653bf;font-size:14px}
+li{margin:9px 0;color:#4d5571}li::marker{font-weight:bold;color:#5464cb}ol{padding-left:23px;margin:0}
+.check{padding:8px 12px;background:#ecf8f4;color:#13674e;border-radius:10px;font-size:14px}
+.warn{background:#fff3ed;border-color:#f6daca}.warn b,strong{color:#9c422a}
+summary{color:#353e76}details p{padding-top:0}summary+*{margin-top:10px}
+a{color:#4357bb}#list code{user-select:all}#list summary{font-size:15px}
+@media(max-width:420px){body{font-size:14px}main{padding:16px 11px 30px}.card,details,aside{padding:13px}.step{gap:9px}.step details{padding:9px}.step h2{font-size:16px}.step span{min-width:24px;height:24px;line-height:24px}}
+@media print{body{background:white;font-size:11pt}main{max-width:none}nav,button,input,.choices,#list{display:none}section[hidden]{display:block}article,article *{background:none;color:#222}article svg{display:none}.step,.card,details{break-inside:avoid}#printed{display:block}h2{break-after:avoid}}
+header a{font-size:14px;text-decoration:none;color:#4957bc;padding:7px 0}
+header{justify-content:space-between}
+nav{top:6px;box-shadow:0 0 0 6px #f2f4fd}
+section>details{padding:0;overflow:hidden;border-radius:15px}
+section>details>summary{display:flex;gap:10px;align-items:center;list-style:none;padding:16px;font-size:15px}
+summary::-webkit-details-marker{display:none}
+section>details>summary:after{content:'+';font:20px monospace;margin-left:auto;color:#6975c7}
+section>details[open]>summary:after{content:'−'}
+section>details[open]{padding:0 16px 12px}
+section>details[open]>summary{padding:16px 0 10px;color:#4e5cca;border-bottom:1px solid #eef0fa}
+summary em{font:700 12px monospace;background:#edf0ff;padding:6px;border-radius:7px;color:#5360cb}
+section>h2{font-size:15px;margin:23px 3px 9px;color:#505a84}
+@media print{header a{display:none}}
+</style><main><header>联动教程<a id="back" href="/" hidden>返回游戏控制台 →</a></header>
+<article><svg viewBox="0 0 32 32"><path fill="white" d="M2 6h5V3h6v3h6V3h6v3h5v11h-4v4h-4v4h-4v4h-4v-4h-4v-4H6v-4H2z"/></svg><small>YOKONEX RELAY  /  2.6.3</small><h1>以撒的结合 · 忏悔+</h1><p>连接与配置指南　·　14 项事件</p></article><nav><button class=on>连接步骤</button><button>事件表</button><button>配置说明</button></nav>
+<section>
+<h2>手机联动</h2><details><summary><em>01</em>先验证游戏能发出事件</summary><p>双击桌面的「设备中继中心」，确认标题为 2.6.3。解压版运行 <code>start.cmd</code>。先让真机保持断开，关闭 GameHub 里重复的游戏联动。</p>
+<p>启动《以撒的结合：忏悔+》，在 Mods 菜单确认 <b>Yokonex Isaac Link</b> 已启用。回到电脑「手机联动」，点左下角「离线预览」。进单人局，走进本层第一次去的普通房间。</p>
+<p class="check">看左侧「联动记录」。出现「进入房间 · 未绑定」也算成功，说明已经读到游戏事件。没有记录时看「配置说明」里的排查步骤。</p></details><details><summary><em>02</em>在手机上找到指令</summary><p>役次元 →「我创建的游戏」→「联动游戏」→「以撒忏悔+联动」→「开始游戏」。如果看见「指令配置」「连接码」「扫码连接」，就停在这里。进入「编辑指令配置」只会调整动作，保存后返回游戏详情再扫码。</p>
+<p>看每条中文名称下面的英文 ID。以前的示例是「惩罚性伤害」和 <code>player_damaged</code>。以你现在看到的拼写为准。已有游戏不必重建。</p>
+<details><summary>第一次添加游戏怎么填？</summary><p>在手机「添加游戏」填写自己的名称、作者、简短说明和可访问的教程链接。游戏唯一码由创建者设置，电脑默认示例为 <code>com.baiyumao.isaacrepplus</code>。记下你实际使用的值。启动地址可以留空，使用热点 HTTPS 时按「手机看教程」设置。添加一条指令，填写名称和唯一的指令 ID，核对设备与动作后保存。没有设备也可以先完成第 1 步。</p></details></details><details><summary><em>03</em>只绑定一条，确认对应关系</summary><p>在电脑「手机联动」右侧选「01 惩罚性伤害」，在列表下方的输入框填手机显示的 ID，例如 <code>player_damaged</code>，点「保存」。检查该行已经从「未绑定」变成所填内容。要解除绑定，选中该行再点「清除」。</p>
+<p>如果使用按位置接收的旧配置，手机第一条填 <code>#0</code>，第二条填 <code>#1</code>。两种写法只选一种。电脑左边的 01、02 仅是事件表行号。</p>
+<p class="check">预览开启后，在游戏里发生一次对应事件，记录应显示「惩罚性伤害 · 预览 → player_damaged」。这一步只检查电脑映射，不会向手机发消息。</p></details><details><summary><em>04</em>从役次元启动或扫码登录</summary><p><b>热点自动登录</b>　保持电脑热点和网页服务开启，手机连上热点，在役次元点「开始游戏」。首次或更换账号时在电脑核对尾号。返回教程无需重新登录。</p><b>也可以扫码登录</b><p>电脑「手机联动」→「生成二维码」。弹窗里填第 2 步使用的<b>游戏唯一码</b>。左侧连接码框可以留空。手机在游戏详情点「扫码连接」，约 3 分钟内扫完。中途关闭二维码窗口会取消登录。</p>
+<p class="check">电脑出现「IM 在线」和「联动已关闭」即登录成功。登录不会自动发送指令。</p>
+<details><summary>扫码失败，改用连接码</summary><p>关闭过期二维码，必要时点「断开」。在手机游戏详情点连接码旁的「复制」。通过自己的可信设备将整段内容粘贴到电脑左侧密文框，保留账号与令牌之间的空格，点「连接码登录」。不要把连接码填到事件框、网页、群聊或截图中。</p></details></details><details><summary><em>05</em>确认手机与设备的连接</summary><p>需要真机时，在役次元的设备页连接自己的设备。回到该游戏详情，核对右上角「已连接玩具」数量、设备类型和动作。数量为 0 时，先解决手机端连接。首次测试让设备与人体分离，保留实体停止开关，按设备说明操作。</p>
+<p>保持 App 在游戏详情前台。确认电脑蓝牙转发已锁定，GameHub 没有重复联动。只想检查游戏识别，到第 3 步就够了。</p></details><details><summary><em>06</em>先单次验证，再决定是否自动发送</summary><p><strong>「单次发送」会实际发指令，即使联动已关闭也可能立即触发设备。</strong> 确认动作符合预期且设备无人接触后，在电脑选中已绑定的那一行，点「单次发送」，仔细核对确认框。仅检查界面时请取消。</p>
+<p>「已提交」表示电脑已交给发送组件。「IM 已接收」表示消息服务已接收。还要在手机端核对实际响应。没有响应先排查，不要连点。</p>
+<p>需要自动联动时，先逐项检查所有已绑定行。点「开始联动」并确认，看到「联动中」后回到游戏。<b>所有已绑定事件都会参与</b>，不只选中行。只处理开启后新增的事件。</p>
+<p class="check">点「关闭联动」或「仅预览」可停止自动发送。联动没有时间限制。断开 IM、急停、重启或修改绑定会关闭联动。需要继续时重新确认开启。预览记录还在滚动是正常的。</p></details><aside class="warn"><b>如何完全停下来</b><p>先点「关闭联动」，再点「断开」。紧急时在中继窗口按 Esc 或点右上角「急停／停止转发」。电脑无法撤回已发给手机的指令，已经执行的动作请在手机或设备端停止。关网页、切换标签、最小化窗口都不会停止手机联动。</p></aside><h2>日常使用</h2><details><summary>下次怎么快速连接？</summary><p>启动游戏和中继中心 → 手机打开对应游戏 → 核对已保存的绑定 → 役次元点「开始游戏」或扫码登录 → 确认 IM 在线及设备状态 → 按需点击「开始联动」。没有改动手机列表时，无需每次重填 14 项。</p></details><details><summary>网页码和登录码有什么区别？</summary><aside><b>两张二维码，分开扫</b><p>「网页服务」里的码用手机相机扫，打开网页。<br>「手机联动」里的码用役次元的「扫码连接」扫，登录消息服务。已经看到「IM 在线」可跳过登录。</p></aside></details><details><summary>设置热点和启动地址</summary><ol>
+<li>打开电脑「网页服务」。手机连电脑移动热点时，选「移动热点」。手机连家里路由器时，选电脑接这台路由器的网卡，网线选「以太网」，无线选 WLAN。</li>
+<li>点「启动服务」，等右上方显示「热点 HTTPS 运行中」或「局域网服务运行中」。若已启动，直接用手机相机或浏览器扫码。电脑可点「电脑预览」。</li>
+<li>手机在「联动教程」点「事件表」，搜索 <code>ghost</code>，应只剩「里雅各幽灵」。点开一行可复制建议 ID。浏览器限制复制时长按英文 ID。</li>
+<li>切换中继页面可以继续看。要换网络，先停止服务，再刷新网络、重新启动并扫新码。退出软件后服务停止。已加载的页面可继续阅读。</li>
+</ol><p><b>只在可信局域网内使用。</b> 临时 HTTP 网址不可填入役次元。App 可能把连接码附在网址里。普通扫码只打开网页。通过热点 HTTPS 从役次元启动时，电脑会使用本次连接码登录 IM，不会自动发送设备指令。</p><h3>从役次元打开控制台</h3><p>仅当电脑显示「热点 HTTPS 运行中」时，先用手机浏览器扫码验证，遇到证书警告请停止。然后在役次元编辑自己创建的游戏信息，将电脑显示的完整 HTTPS 地址填入「启动地址」，保存并重新进入游戏详情，试点「开始游戏」。无需附加连接码。使用时保持热点及网页服务开启。按钮位置由 App 决定。</p></details><details><summary>GameHub 连接虚拟设备</summary><ol>
+<li>先停止手机联动，确认「蓝牙中继」为「已锁定」，并断开 GameHub 直连的真实设备。纯模拟无需手机。</li>
+<li>电脑打开「虚拟设备」，点「启动并连接 GameHub」。本次连接成功后，按钮可能显示「检查连接」。等待顶部显示「虚拟 4/4 台」。</li>
+<li>点击「四机联测」或选中一台点「网关自测」。这是隔离测试，能看到测试播放和实收次数增加，日常游戏规则仍需单独配置。</li>
+<li>要接实际游戏，在 GameHub 打开联动总开关，在「联动」中找到《以撒的结合：忏悔+》，为一个事件选择与虚拟设备类型相符的波形，启用并保存。进入游戏触发该事件，在中继中心「接收记录」找「中继播放」。</li>
+<li>保持「自动重连」勾选，重启网关后等它恢复。整个 GameHub 退出后可点「启动并连接 GameHub」重新启动。「跟随日志」只推算效果，不能证明收到了播放请求。</li>
+</ol></details><details><summary>电脑直接连接蓝牙</summary><p>仅适用于走 GameHub 的马达中继。手机负责连接真机时跳过这一节。</p>
+<ol><li>停止手机联动并断开手机对该设备的连接。在 GameHub 断开真机。打开「蓝牙中继」，如需避免官方软件抢连，点「关闭直连自动重连」，阅读确认框后操作。</li>
+<li>先完成上面的虚拟设备连接。打开 Windows 蓝牙和设备，点「扫描设备」，核对自己的设备，点「连接选中设备」。一次连接一台。</li>
+<li>检查「中继就绪」、设备类型及「已锁定」。仅检查连接可停在这里。没有电量读数不一定是连接失败。</li>
+<li>确需测试马达时，先在无人接触的台面确认实体停止方式，再核对「允许转发 60 秒」的确认框。期间同类型的日常播放也会转发。点「锁定转发」停止许可，用完点「断开设备」。</li></ol>
+<p>2.6.3 版 TOY 支持受限马达转发，EMS 仅支持内置马达节奏，不发送电刺激命令。GCQ 系列没有泵阀转发。手机 App 执行的动作不受电脑蓝牙上限控制。断线时不能依靠软件停机。</p></details></section><section hidden><input id=q placeholder="搜索事件或建议 ID" aria-label="搜索事件或建议 ID"><p><small>以下是建议 ID。手机游戏页的序号取决于你的指令顺序。</small></p><div id=list></div></section>
+<section hidden><h2>指令配置</h2><details><summary>电脑上三个输入位置怎么区分？</summary><p><b>生成二维码的弹窗</b>　填手机创建游戏时设定的游戏唯一码。同一款游戏共用一个。</p>
+<p><b>左侧密文框</b>　只在使用「连接码登录」时填写整段 UID 和 Token。不要公开。</p>
+<p><b>右侧事件列表下方</b>　每一行单独填写 App 指令 ID 或位置编号，再点「保存」。</p></details><details><summary>按英文 ID，还是按顺序？</summary><p>2.6.3 版根据输入内容选择发送格式。看见英文 ID 时，建议先按 ID 对应。仅凭页面标题无法确定 App 支持哪种格式。</p>
+<aside><b>按 ID 绑定</b><p>手机把「惩罚性伤害」的 ID 设为 <code>hurt</code>，电脑就填 <code>hurt</code>。如果显示 <code>Player_damaged</code>，连大写 P 也要照抄。无需与游戏模组内部事件键相同。</p></aside>
+<aside><b>按位置绑定</b><p>只有手机端配置按序号接收时才用。假设手机第一条是死亡，第二条是受伤，电脑第 02 行「玩家死亡」填 <code>#0</code>，第 01 行「惩罚性伤害」填 <code>#1</code>。手机列表排序变了要重新核对。</p></aside>
+<p>「填入空缺建议 ID」一次填满所有未绑定行，不会在手机创建指令。只想用一两项时请逐行保存。已填错的先选中再「清除」。</p></details><h2>按现象排查</h2>
+<details><summary>为什么事件日志里没有指令？</summary><p>「IM 已发送」显示成功提交给 IM 的指令。「对端已读」只收录本次会话中有匹配已读回执的指令。展开「通信诊断」，如果只有 IM 发送成功，说明暂时不能确认手机接收。不要为此重复发送。日志采用电脑绑定事件的中文名，连续同一指令合并显示次数，最近 60 组仅保留在内存中。点标题可收起。</p></details>
+<details><summary>手机扫码后只打开网页</summary><p>扫到了网页码。若已设置 HTTPS 启动地址，请从役次元点「开始游戏」。也可以用登录码。回电脑「手机联动」点「生成二维码」，在役次元游戏页面用「扫码连接」扫新码。网页服务可以关闭。</p></details>
+<details><summary>网页打不开或显示 404</summary><p>先点「电脑预览」。电脑能打开而手机不行时，核对共享网卡和手机 Wi-Fi，避开隔离的访客网。试用电脑移动热点，关掉服务后刷新再启动。扫最新二维码，保留端口和末尾路径，不附加参数。无需开放公网端口。</p></details>
+<details><summary>离线预览完全没有新记录</summary><p>先确认按钮已变为「停止预览」。点预览之前发生的事件不会补读。请检查游戏是忏悔+、Mod 已勾选，游戏目录存在 <code>mods/yokonex_isaac/main.lua</code>。没有时先关游戏，从以撒插件包复制整个 <code>yokonex_isaac</code> 文件夹到 mods。</p><p>在 Windows「文档」下检查 <code>My Games/Binding of Isaac Repentance+/log.txt</code> 是否在更新。第一次进普通房间后可查找 <code>[YokonexIsaac:v1]</code>。继续旧存档、回访已进过的房间均不适合首次测试。</p></details>
+<details><summary>扫码过期、登录失败或账号被挤下线</summary><p>检查两端网络、核对唯一码，关闭其他使用相同账号的中继会话。点「断开」后重新生成二维码。仍失败就复制当前游戏页的最新完整连接码登录。不要发送带连接码的截图。</p></details>
+<details><summary>IM 在线，游戏事件却没有执行</summary><p>先看左侧记录。没有事件就检查预览和 Mod。「未绑定」就补右侧映射。「预览 →」代表没有自动发送。需要自动发送时检查电脑是否显示「联动中」。显示「IM 已接收」后再核对手机游戏、指令 ID 大小写、设备类型和连接数。不要仅凭 IM 在线判断真机已连接。</p></details>
+<details><summary>提示「跳过」或只收到部分事件</summary><p>手机联动中，上一条发送还在等待结果或两次间隔不足 300 毫秒时，2.6.3 会跳过新事件，不排队补发。通信超时会断开。交易优先于拾取、新层优先于进房，也是设计中的合并规则。</p></details>
+<details><summary>显示「虚拟 4/4 台」，手机还是 0 台</summary><p>前者是 GameHub 连接了电脑上的四个模拟目标。手机端需要单独在役次元连接真实设备。手机路线不检查虚拟设备数量。</p></details>
+<details><summary>GameHub 等待网关或找不到以撒插件</summary><p>确认网关已启动。出现「中继未响应」时从托盘完全退出 GameHub，再点「启动并连接 GameHub」。提示「已有其他中继」时检查原来的中继是否仍占用。仅在未安装插件时通过开发插件入口「导入并调试」选择以撒插件 ZIP，再启用联动卡片。中继中心 ZIP 和游戏插件 ZIP 是两个文件。</p></details>
+<details><summary>更换电脑需要重新设置什么？</summary><p>保留完整中继目录和游戏 Mod。事件绑定保存在当前 Windows 用户的 <code>%LOCALAPPDATA%/Yokonex-Simulator/mobile-events.json</code>。新电脑需重新登录，检查手机指令顺序。不要把登录凭证写入配置文件。</p></details>
+<p><small>参考 <a href="https://github.com/YCY-YOKONEX/YCY-YOKONEX-OpenSource/blob/main/Instant%20Messaging/README.md" target="_blank" rel="noreferrer noopener">役次元 IM 接入说明</a>。本指南按设备中继中心 2.6.3 编写，手机菜单可能随 App 版本变化。</small></p>
+</section><footer>白宇猫猫　·　设备中继中心 2.6.3　·　非官方指南</footer></main>
+<script>
+const data=[["惩罚性伤害", "player_damaged", "正常受击并确认损血，含肩衣补心判定"], ["玩家死亡", "player_died", "致命伤优先死亡，复活后可再触发"], ["运营性伤害", "resource_damage", "献祭、卖血、诅咒门等代价扣血"], ["进入房间", "room_entered", "房间首次进入，含无怪房。刺门实际扣血后合并"], ["进入新层", "floor_entered", "新局或换层，不重复报告进房"], ["拾取掉落物", "pickup_collected", "获得心、钱、炸弹、钥匙、卡牌等"], ["拾取道具", "collectible_gained", "从底座获得道具，包括替换"], ["使用主动道具", "active_used", "主槽主动道具使用"], ["使用副手主动道具", "pocket_active_used", "口袋主动或次槽主动使用"], ["使用副手消耗品", "consumable_used", "卡牌、药丸、符文使用"], ["炸弹爆炸", "bomb_exploded", "自放炸弹或即爆炸弹等爆炸"], ["完成交易", "trade_completed", "成交优先，不重复报告对应拾取，含免费交易"], ["里雅各幽灵（每3秒）", "jacob_ghost", "里雅各被黑暗以扫撞成幽灵，每90更新帧，白火除外"], ["妈腿踩下", "mom_stomp", "Boss、女祭司、铲子等原版妈腿落地，每脚一次"]];
+const tabs=[...document.querySelectorAll('nav button')],pages=[...document.querySelectorAll('section')];
+const names=['connect','events','settings'];
+if(location.protocol==='https:')document.getElementById('back').hidden=false;
+function selectTab(){
+ const i=Math.max(0,names.indexOf(location.hash.slice(1)));
+ tabs.forEach((a,j)=>{a.classList.toggle('on',i===j);a.setAttribute('aria-pressed',String(i===j));pages[j].hidden=i!==j});
+ window.scrollTo(0,0)
+}
+tabs.forEach((b,i)=>b.onclick=()=>{history.replaceState(null,'','#'+names[i]);selectTab()});
+window.addEventListener('hashchange',selectTab);selectTab();
+const q=document.querySelector('#q'),list=document.querySelector('#list');
+function render(){list.textContent='';for(const [name,id,tip] of data.filter(x=>x.join(' ').toLowerCase().includes(q.value.trim().toLowerCase()))){
+const item=document.createElement('details');item.innerHTML='<summary></summary><p></p><div class="flex"><code></code><button class="copy">复制 ID</button></div>';item.querySelector('summary').textContent=name;item.querySelector('p').textContent=tip;item.querySelector('code').textContent=id;
+const btn=item.querySelector('button');btn.onclick=async()=>{
+  try {
+    if(navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(id);
+    else {
+      const selection=window.getSelection(), range=document.createRange();
+      range.selectNodeContents(item.querySelector('code'));
+      selection.removeAllRanges();selection.addRange(range);
+      if(!document.execCommand('copy')) throw Error();
+      selection.removeAllRanges();
+    }
+    btn.textContent='已复制';
+  } catch {btn.textContent='请长按左侧 ID'}
+};list.append(item)}if(!list.children.length)list.textContent='没有匹配的事件，请换个关键词。'}
+q.oninput=render;render();const printed=document.createElement('div');printed.id='printed';printed.hidden=true;
+printed.innerHTML='<h2>14 项游戏事件 · 建议 ID</h2>';
+for(const [name,id,tip] of data){
+  const p=document.createElement('p');p.textContent=name+'  /  '+id+'  ·  '+tip;printed.append(p)
+}
+pages[1].append(printed);
+let closed=[];
+window.addEventListener('beforeprint',()=>{closed=[...document.querySelectorAll('details:not([open])')];closed.forEach(el=>el.open=true)});
+window.addEventListener('afterprint',()=>closed.forEach(el=>el.open=false));
+</script></html>
