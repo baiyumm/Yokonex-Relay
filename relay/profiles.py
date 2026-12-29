@@ -1,0 +1,136 @@
+"""Local game profiles. Never serialize login credentials or the live switch."""
+from dataclasses import dataclass, asdict
+import json
+import re
+from phone_events import EVENTS, Tail, default_log
+
+DEFAULT = "isaac"
+ISAAC = "以撒的结合：忏悔+"
+ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,63}")
+
+def parse_events(text):
+    rows = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        parts = line.split(maxsplit=1)
+        if len(parts)!=2 or not ID.fullmatch(parts[0]):
+            raise ValueError(f"第 {number} 行请按「英文ID 事件名称」填写。")
+        key, label = parts[0], parts[1].strip()
+        if key in rows or label in rows.values():
+            raise ValueError(f"第 {number} 行的 ID 或名称重复。")
+        if not label.isprintable() or len(label)>32:
+            raise ValueError(f"第 {number} 行的事件名称请限制在 32 个字符内。")
+        rows[key] = label
+    if not 1 <= len(rows) <= 200:
+        raise ValueError("请填写 1 至 200 项事件。")
+    return rows
+
+class LineTail(Tail):
+    """One exact ASCII event ID per complete line in a dedicated file."""
+    def __init__(self, events):
+        super().__init__()
+        self.ids = {key.encode("ascii"):key for key in events}
+
+    def decode(self, lines):
+        result = []
+        for line in lines:
+            key = self.ids.get(line.removesuffix(b"\r"))
+            if key:
+                result.append((key,self.session))
+        return result
+
+@dataclass(frozen=True)
+class Profile:
+    id: str
+    name: str
+    code: str
+    source: str
+    rows: dict
+
+    @property
+    def events(self):
+        return EVENTS if self.source=="isaac" else self.rows
+
+    def tail(self):
+        return Tail() if self.source=="isaac" else LineTail(self.rows)
+
+    def log(self, root, override):
+        if self.source=="isaac":
+            return override or default_log()
+        return root/"game-input"/(self.id+".log")
+
+    def suggestion(self,key):
+        return key.removeprefix("isaac_rep_plus.") if self.source=="isaac" else key
+
+def validate(p, profiles):
+    if p.id!=DEFAULT and not re.fullmatch("[0-9a-f]{32}",p.id):
+        raise ValueError("指令集标识无效。")
+    if not p.name.strip() or not p.name.isprintable() or len(p.name)>24:
+        raise ValueError("请输入 1 至 24 个字符的指令集名称。")
+    if any(q.id!=p.id and q.name.casefold()==p.name.casefold() for q in profiles.values()):
+        raise ValueError("已有同名指令集。")
+    if p.code and not re.fullmatch(r"[\w.-]{1,128}",p.code):
+        raise ValueError("请填写游戏唯一码，或留空。请勿填写连接码。")
+    if p.source not in ("isaac","lines") or (p.id==DEFAULT and p.source!="isaac"):
+        raise ValueError("不支持该事件来源。")
+    if not isinstance(p.rows,dict) or (p.source=="isaac" and p.rows):
+        raise ValueError("事件表无效。")
+    if p.source=="lines":
+        rows=parse_events("\n".join(f"{k} {v}" for k,v in p.rows.items()))
+        if rows!=p.rows:
+            raise ValueError("事件表格式错误。")
+
+class Profiles:
+    def __init__(self,path):
+        self.path=path.with_suffix(".profiles.json")
+        self.active=DEFAULT
+        self.all={DEFAULT:Profile(DEFAULT,ISAAC,"com.baiyumao.isaacrepplus","isaac",{})}
+        self.bindings={}
+        self.error=False
+        try:
+            data=json.loads(self.path.read_text("utf8"))
+            profiles={}
+            for obj in data["profiles"]:
+                p=Profile(**obj)
+                validate(p,profiles)
+                if p.id in profiles:
+                    raise ValueError()
+                profiles[p.id]=p
+            if DEFAULT not in profiles or data["active"] not in profiles:
+                raise ValueError()
+            saved=data.get("bindings",{})
+            if not isinstance(saved,dict) or not all(isinstance(x,dict) for x in saved.values()):
+                raise ValueError()
+            self.bindings=saved
+            self.active,self.all=data["active"],profiles
+        except FileNotFoundError:
+            pass
+        except (OSError,ValueError,TypeError,KeyError,AttributeError):
+            self.error=True
+
+    def save(self,p,remove=None,mapping=None):
+        if self.error:
+            raise ValueError("指令集文件无法读取，请先检查配置。")
+        profiles=self.all.copy()
+        if remove:
+            if remove==DEFAULT or remove==p.id:
+                raise ValueError("不能移除默认指令集。")
+            del profiles[remove]
+        validate(p,profiles)
+        previous=profiles.get(p.id)
+        bindings=self.bindings.copy()
+        if remove:
+            bindings.pop(remove,None)
+        if p.id!=DEFAULT:
+            if mapping is None:
+                mapping={k:v for k,v in bindings.get(p.id,{}).items()
+                         if previous and k in p.events and previous.events.get(k)==p.events[k]}
+            bindings[p.id]=mapping
+        profiles[p.id]=p
+        data=dict(active=p.id,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
+        self.path.parent.mkdir(parents=True,exist_ok=True)
+        tmp=self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),"utf8")
+        tmp.replace(self.path)
+        self.active,self.all,self.bindings=p.id,profiles,bindings

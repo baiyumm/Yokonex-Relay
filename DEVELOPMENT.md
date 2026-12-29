@@ -26,3 +26,9 @@ python -B -m unittest discover -s relay
 本地版使用 main 和 local-vX.Y.Z。更新时先测试、检查 git diff 和暂存文件，提交源码后创建版本标签。将两个 ZIP 上传到对应 Release，并核对 SHA-256。不要提交运行环境、用户配置、证书、日志或 IM 凭据。公网开发线用独立分支和发布标签，不覆盖本地版。
 
 本地版仅提供扫码和连接码登录，不启动手机网页服务。回归测试使用模拟消息和独立日志，不给设备发指令。
+
+## 增加游戏
+
+profiles.py 维护指令集和事件来源。内置以撒由 phone_events.Tail 读取日志，自定义游戏使用 LineTail 读取各自的专属日志。添加原生适配时扩展 Profile.events、tail、log、suggestion 及编辑器来源，并补充测试。读取器 poll(path) 返回 (事件键, 会话标识) 列表，tail.session 表示当前游戏会话。不得从指令集加载可执行脚本。
+
+默认映射继续存放在 mobile-events.json，其他指令集的定义和绑定保存在 mobile-events.profiles.json。两者只保存在本机。切换时丢弃旧会话回调并重新建立日志游标，禁止沿用登录凭据或自动恢复发送。

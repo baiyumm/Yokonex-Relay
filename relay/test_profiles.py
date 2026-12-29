@@ -1,0 +1,80 @@
+import tempfile, unittest
+from pathlib import Path
+from dataclasses import replace
+from unittest.mock import Mock
+from mobile import Mobile
+from profiles import Profile, DEFAULT, parse_events
+
+class ProfileTests(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path=Path(tmp.name)/"mobile-events.json"
+        self.path.write_text('{"isaac_rep_plus.player_died":"#2"}')
+        self.game=Profile("a"*32,"测试游戏","game.example","lines",parse_events("hit 受击\nwin 胜利"))
+        self.m=Mobile(self.path)
+        self.first=self.m.profile
+
+    def test_isolated_switch(self):
+        m=self.m
+        proc=m.proc=Mock()
+        proc.poll.return_value=None
+        m.online=m.linked=m.preview=True
+        m.wait=10
+        m.queue.put((proc,"online",""))
+        m.switch(self.game)
+        proc.terminate.assert_called_once()
+        self.assertEqual(list(m.state()),[])
+        self.assertFalse(m.online or m.linked or m.preview or m.wait)
+        self.assertFalse(m.mapping)
+        m.bind("hit","myHit")
+        m.fill_missing()
+        loaded=Mobile(self.path)
+        self.assertEqual(loaded.profile,self.game)
+        self.assertEqual(loaded.mapping,{"hit":"myHit","win":"win"})
+        loaded.switch(self.first)
+        self.assertEqual(loaded.mapping,{"isaac_rep_plus.player_died":"#2"})
+        loaded.switch(replace(self.first,id="b"*32,name="以撒备用",code="other"))
+        self.assertEqual(loaded.mapping,{})
+        loaded.fill_missing()
+        self.assertEqual(len(loaded.mapping),14)
+        self.assertEqual(loaded.mapping["isaac_rep_plus.player_died"],"player_died")
+        loaded.switch(self.first)
+        self.assertEqual(loaded.mapping["isaac_rep_plus.player_died"],"#2")
+
+    def test_sources(self):
+        m=self.m
+        m.switch(self.game)
+        m.log.parent.mkdir()
+        m.log.write_bytes(b"hit\n")
+        m.fill_missing()
+        m.online=True
+        m.write=Mock()
+        m.start(True)
+        self.assertEqual(list(m.events()),[])
+        with m.log.open("ab") as f:f.write(b"junk\n[INFO] - Lua Debug: [YokonexIsaac:v1] ROOM\nhi")
+        self.assertEqual(list(m.events()),[])
+        with m.log.open("ab") as f:f.write(b"t\r\n")
+        self.assertIn("受击",list(m.events())[0])
+        m.write.assert_called_once()
+        m.receipts.sent(m.sequence)
+        self.assertEqual(m.receipts.snapshot()["sentEvents"],[["受击",1]])
+        old=m.log
+        m.switch(replace(self.game,id="b"*32,name="测试二"))
+        self.assertNotEqual(old,m.log)
+        self.assertFalse(m.receipts.sent_groups)
+
+    def test_edit_remove(self):
+        m=self.m
+        m.switch(self.game)
+        m.fill_missing()
+        m.switch(replace(self.game,rows={"hit":"其他","win":"胜利"}))
+        self.assertEqual(m.mapping,{"win":"win"})
+        m.switch(self.first,remove=self.game.id)
+        self.assertEqual(list(Mobile(self.path).profiles.all),[DEFAULT])
+        self.assertNotIn("game.example",m.profiles.path.read_text("utf8"))
+        for text in ["","hit","hit 一\nhit 二","../a 一","hit 同名\nwin 同名"]:
+            with self.assertRaises(ValueError):parse_events(text)
+        with self.assertRaises(ValueError):m.switch(replace(self.game,name=self.first.name))
+        with self.assertRaises(ValueError):m.switch(replace(self.game,code="123 secret"))
+        self.assertEqual(m.profile,self.first)

@@ -1,7 +1,8 @@
 """IM worker lifecycle, local event routing and non-secret bindings."""
 import json, os, queue, re, subprocess, threading, time
 from pathlib import Path
-from phone_events import Tail, EVENTS, default_log
+from phone_events import EVENTS
+from profiles import Profiles, DEFAULT
 
 BASE=Path(__file__).resolve().parent
 MAP=Path(os.getenv("LOCALAPPDATA","."))/"Yokonex-Relay-Local"/"mobile-events.json"
@@ -11,7 +12,8 @@ SAFE_FIELDS=set(("connect_code uid token game_code appid sign code data id cmd c
 
 class ReceiptLog:
     """Per-login counters and confirmed commands. Only the counters go to disk."""
-    def __init__(self):
+    def __init__(self,labels=EVENTS):
+        self.labels=labels
         self.pending={}
         self.groups=[]
         self.sent_groups=[]
@@ -40,12 +42,11 @@ class ReceiptLog:
         self.dirty=True
         self.record(self.groups,key,cmd)
 
-    @staticmethod
-    def record(groups,key,cmd):
+    def record(self,groups,key,cmd):
         if groups and groups[0][0]==cmd:
             groups[0][2]+=1
         else:
-            groups.insert(0,[cmd,EVENTS[key],1])
+            groups.insert(0,[cmd,self.labels[key],1])
             del groups[60:]
 
     def diagnostic(self,value):
@@ -92,9 +93,9 @@ def valid(cmd):
 
 class Mobile:
     def __init__(self,path=MAP,log=None):
-        self.path=path
-        self.log=log or default_log()
-        self.tail=Tail()
+        self.base_path=path
+        self.log_override=log
+        self.profiles=Profiles(path)
         self.queue=queue.Queue()
         self.proc=None
         self.online=False
@@ -102,18 +103,46 @@ class Mobile:
         self.wait=self.last=self.timeout=0
         self.preview=False
         self.sent=0
-        self.receipts=ReceiptLog()
         self.sequence=0
+        self._load(self.profiles.all[self.profiles.active])
+
+    def _load(self,p):
+        self.profile=p
+        self.labels=p.events
+        self.path=self.base_path
+        self.log=p.log(self.base_path.parent,self.log_override)
+        self.tail=p.tail()
+        self.receipts=ReceiptLog(self.labels)
+        self.preview=False
+        self.last=self.sent=0
         try:
-            self.mapping={k:v for k,v in json.loads(path.read_text("utf8")).items() if k in EVENTS and valid(v)}
+            saved=(json.loads(self.path.read_text("utf8")) if p.id==DEFAULT
+                   else self.profiles.bindings.get(p.id,{}))
+            self.mapping={k:v for k,v in saved.items() if k in self.labels and valid(v)}
         except (OSError,ValueError,AttributeError):self.mapping={}
 
+    def switch(self,p,remove=None):
+        self.profiles.save(p,remove)
+        self.close()
+        self._load(p)
+
     def bind(self,key,cmd):
-        if key not in EVENTS or cmd and not valid(cmd):raise ValueError()
+        if key not in self.labels or cmd and not valid(cmd):raise ValueError()
         self.linked=False
         m=dict(self.mapping)
         if cmd:m[key]=cmd
         else:m.pop(key,None)
+        self._save(m)
+
+    def fill_missing(self):
+        self.linked=False
+        self._save({k:self.mapping.get(k,self.profile.suggestion(k)) for k in self.labels})
+
+    def _save(self,m):
+        if self.profile.id!=DEFAULT:
+            self.profiles.save(self.profile,mapping=m)
+            self.mapping=m
+            return
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(m,ensure_ascii=False,indent=2),"utf8")
@@ -122,7 +151,7 @@ class Mobile:
 
     def connect(self,auth):
         self.close()
-        self.receipts=ReceiptLog()
+        self.receipts=ReceiptLog(self.labels)
         proc=subprocess.Popen([str(BASE/"mobile_runtime/bin/node.exe"),str(BASE/"phone.mjs")],
             cwd=BASE,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
             creationflags=subprocess.CREATE_NO_WINDOW,text=True,encoding="utf8",errors="replace",
@@ -176,14 +205,14 @@ class Mobile:
                 self.sent+=1
             elif t!="qr":self.close()
             yield t,v
-        if self.proc:self.receipts.flush(self.path.with_name("im-diagnostic.json"))
+        if self.proc:self.receipts.flush(self.path.with_name("im-diagnostic.json" if self.profile.id==DEFAULT else f"im-{self.profile.id}-diagnostic.json"))
         if (self.timeout and time.monotonic()>self.timeout) or (self.wait and time.monotonic()>self.wait):
             self.close()
             yield "timeout",""
 
     def start(self,live=False):
         if live and (not self.online or not self.mapping):return False
-        self.tail=Tail()
+        self.tail=self.profile.tail()
         self.tail.poll(self.log)
         self.preview=True
         self.linked=bool(live)
@@ -208,7 +237,7 @@ class Mobile:
         if not self.preview:return
         for key,session in self.tail.poll(self.log):
             if session!=self.tail.session:continue
-            label=EVENTS[key]
+            label=self.labels[key]
             if key not in self.mapping:yield label+" · 未绑定"
             elif self.linked:yield label+" · "+self.send(key)
             else:yield label+" · 预览 → "+self.mapping[key]

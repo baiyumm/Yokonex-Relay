@@ -17,3 +17,7 @@ relay/mobile_sdk/
 guide-tls/
 mobile-events.json
 im-diagnostic.json
+im-*-diagnostic.json
+*.profiles.json
+mobile-events.*.json
+game-input/

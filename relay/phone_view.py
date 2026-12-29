@@ -1,6 +1,8 @@
-import time,tkinter as tk,os,sys,json
+import time,tkinter as tk,os,sys
+from tkinter import ttk
+from profile_view import editor
 from tkinter import messagebox,simpledialog
-from mobile import BASE,EVENTS,Mobile,credentials
+from mobile import BASE,Mobile,credentials
 
 def build(app,page,ui):
     b,l,btn,px=ui.box,ui.label,ui.Button,ui.px
@@ -16,7 +18,7 @@ def build(app,page,ui):
     a,left=ui.panel(area,16);a.grid(row=0,column=0,sticky="news",padx=px((0,6)))
     c,right=ui.panel(area,16);c.grid(row=0,column=1,sticky="news",padx=px((6,0)))
     l(left,"役次元 App",13,ui.INK,True).pack(anchor="w")
-    l(left,"用役次元「扫码连接」扫电脑二维码，或在下方粘贴连接码。",9,ui.SUB).pack(anchor="w",pady=px(6))
+    l(left,"用役次元「扫码连接」扫码，或在下方粘贴连接码。",9,ui.SUB).pack(anchor="w",pady=px(6))
     entry=tk.Entry(left,show="●",bg=ui.BG,fg=ui.INK,font=(ui.F,11),bd=0)
     entry.pack(fill="x",ipady=px(7))
     bar=b(left);bar.pack(fill="x",pady=px(8))
@@ -60,7 +62,7 @@ def build(app,page,ui):
         try:
             value=entry.get()
             if scan:
-                value=simpledialog.askstring("生成手机登录二维码","请确认手机添加游戏时填写的游戏唯一码。\n若与你创建时不同，请改为实际值。无需填写连接码。",initialvalue="com.baiyumao.isaacrepplus",parent=app.root)
+                value=simpledialog.askstring(m.profile.name+" · 扫码登录","请确认手机添加游戏时填写的游戏唯一码。\n若与你创建时不同，请改为实际值。无需填写连接码。",initialvalue=m.profile.code,parent=app.root)
                 if value is None:return
             auth=credentials(value,scan)
             entry.delete(0,"end")
@@ -74,9 +76,29 @@ def build(app,page,ui):
     btn(bar,"生成二维码",lambda:login(True),width=108).pack(side="left",padx=px(7))
     btn(bar,"断开",disconnect,ui.PALE,ui.RED,68).pack(side="right")
     title=b(right);title.pack(fill="x")
-    l(title,"以撒 · 14 项事件",12,ui.INK,True).pack(side="left")
-    btn(title,"打开事件表",lambda:os.startfile(BASE/"以撒事件表.csv"),width=103,height=30,sz=9).pack(side="right")
-    l(right,"填 App 指令 ID，或用 #0、#1 表示游戏页的指令序号。",9,ui.SUB).pack(anchor="w",pady=px(7))
+    l(title,"游戏指令集",12,ui.INK,True).pack(side="left")
+    count=l(title,"",9,ui.SUB)
+    count.pack(side="left",padx=px(9))
+    def reference():
+        try:
+            if m.profile.source=="isaac":
+                os.startfile(BASE/"以撒事件表.csv")
+            else:
+                m.log.parent.mkdir(parents=True,exist_ok=True)
+                app.root.clipboard_clear()
+                app.root.clipboard_append(str(m.log))
+                note("已复制日志路径。插件每行写入一个事件 ID。")
+        except (OSError,tk.TclError):
+            note("无法打开事件表或复制路径。")
+    ref=btn(title,"打开事件表",reference,width=105,height=28,sz=9)
+    ref.pack(side="right")
+    row=b(right);row.pack(fill="x",pady=px((8,0)))
+    btn(row,"新建",lambda:editor(app,ui,apply,True),ui.BLUE,width=58,height=30,sz=9).pack(side="right")
+    btn(row,"编辑",lambda:editor(app,ui,apply),width=58,height=30,sz=9).pack(side="right",padx=px(6))
+    pick=ttk.Combobox(row,state="readonly",font=(ui.F,10),width=12)
+    pick.pack(side="left",fill="x",expand=True,ipady=px(3))
+    hint=l(right,"",9,ui.SUB)
+    hint.pack(anchor="w",pady=px(6))
     edit=b(right);edit.pack(side="bottom",fill="x",pady=px((10,0)))
     line=b(right);line.pack(side="bottom",fill="x",pady=px((10,0)))
     cmd=tk.Entry(line,font=(ui.F,10),bg=ui.BG,fg=ui.INK,bd=0,width=14)
@@ -85,14 +107,51 @@ def build(app,page,ui):
     items=tk.Listbox(right,bg=ui.CARD,fg=ui.INK,bd=0,highlightthickness=0,font=(ui.F,10),height=4,
         selectbackground=ui.SOFT,selectforeground=ui.BLUE,exportselection=False,activestyle="none",yscrollcommand=sc.set)
     sc.config(command=items.yview);items.pack(fill="both",expand=True)
-    keys=list(EVENTS)
+    keys=[]
+    def sync_picker():
+        pick.config(values=[p.name for p in m.profiles.all.values()])
+        pick.current(list(m.profiles.all).index(m.profile.id))
+    def apply(profile,remove=None,parent=None):
+        parent=parent or app.root
+        sync_picker()
+        if cmd.get().strip()!=m.mapping.get(keys[index()],""):
+            if not messagebox.askokcancel("尚未保存","当前指令 ID 尚未保存，放弃这次输入吗？",parent=parent,default="cancel"):
+                return False
+        if profile.id==m.profile.id and any(profile.events.get(k)!=m.labels[k] for k in m.mapping):
+            if not messagebox.askokcancel("确认修改事件","删除或改名的事件会解除原绑定。继续吗？",parent=parent,default="cancel"):
+                return False
+        if m.proc or m.linked or m.preview or entry.get():
+            if not messagebox.askokcancel("切换指令集",f"切换到「{profile.name}」会停止预览和联动，断开当前 IM。切换后需要重新登录。",parent=parent,default="cancel"):
+                return False
+        try:
+            m.switch(profile,remove)
+        except (ValueError,OSError) as exc:
+            messagebox.showwarning("无法切换指令集",str(exc),parent=parent)
+            return False
+        hide()
+        entry.delete(0,"end")
+        logs.delete(0,"end")
+        fill(0)
+        note("当前指令集 · "+m.profile.name+"，请登录对应游戏。")
+        return True
+    def choose(event):
+        p=list(m.profiles.all.values())[pick.current()]
+        if p.id!=m.profile.id:apply(p)
+    pick.bind("<<ComboboxSelected>>",choose)
     def index():return (items.curselection() or (0,))[0]
     def selected(evt=None):
         cmd.delete(0,"end");cmd.insert(0,m.mapping.get(keys[index()],""))
     def fill(i):
+        keys[:]=m.labels
+        sync_picker()
+        count.config(text=f"已绑定 {len(m.mapping)} / {len(keys)}")
+        custom=m.profile.source=="lines"
+        ref.config(text="复制日志路径" if custom else "打开事件表")
+        hint.config(text="事件 ID → App 指令 ID 或序号（如 #0）" if custom else "填 App 指令 ID，或用 #0、#1 表示指令序号。")
         items.delete(0,"end")
         for j,k in enumerate(keys):
-            items.insert("end",f" {j+1:02}    {EVENTS[k]}    ·    "+m.mapping.get(k,"未绑定"))
+            name=m.labels[k]+("  ("+k+")" if custom else "")
+            items.insert("end",f" {j+1:02}    {name}    ·    "+m.mapping.get(k,"未绑定"))
         items.selection_set(i);items.see(i);selected()
     items.bind("<<ListboxSelect>>",selected)
     fill(0)
@@ -100,34 +159,35 @@ def build(app,page,ui):
         i=index()
         try:
             if all_ids:
-                for k in keys:
-                    if k not in m.mapping:m.bind(k,k.split(".")[1])
+                m.fill_missing()
             else:m.bind(keys[i],"" if clear else cmd.get().strip())
             fill(i);note("已更新绑定，修改后仅预览。")
-        except ValueError:note("指令格式无效，请检查空格或序号。")
+        except ValueError as exc:note(str(exc) or "指令格式无效，请检查空格或序号。")
         except OSError:note("无法写入本机配置。")
     btn(line,"保存",save,ui.BLUE,width=63).pack(side="left",padx=px(5))
     btn(line,"清除",lambda:save(True),width=61).pack(side="left")
     def preview():
         if m.linked:m.linked=False;note("已停止自动发送。");return
         if m.preview:m.preview=False;note("预览已关闭。");return
-        m.start();note("只预览新增事件，不发送。" if m.log.exists() else "等待以撒日志，请启动游戏。")
+        m.start()
+        note("只预览新增事件，不发送。" if m.log.exists() else "等待游戏日志，请启动游戏或检查插件。")
     def allow(single=False):
         key=keys[index()]
         if m.linked:m.linked=False;note("已停止自动发送。");return
         if not m.online:note("请先登录手机 App。");return
         if not m.mapping or single and key not in m.mapping:note("请先绑定并保存指令。");return
+        if not single and m.profile.source=="lines" and not m.log.is_file():note("尚无插件日志，请先用单次发送测试。");return
         if app.radio.armed():note("请先锁定蓝牙转发。");return
         proc=m.proc
-        msg=f"发送一次「{EVENTS[key]}」→ {m.mapping[key]}" if single else f"持续转发 {len(m.mapping)} 项已绑定事件，直到关闭联动或断开连接。需要停止时请点「关闭联动」"
-        if messagebox.askokcancel("确认向手机发送？",msg+"。手机可能立即执行设备动作。请核对 App 配置，关闭重复联动。电脑急停不能撤回已发送的消息。",default="cancel",parent=app.root) and proc is m.proc and m.online:
-            if single:note(EVENTS[key]+" · "+m.send(key))
+        msg=f"发送一次「{m.labels[key]}」→ {m.mapping[key]}" if single else f"持续转发 {len(m.mapping)} 项已绑定事件，直到关闭联动或断开连接。需要停止时请点「关闭联动」"
+        if messagebox.askokcancel("确认向手机发送？",f"「{m.profile.name}」"+msg+"。手机可能立即执行设备动作。请核对 App 配置，关闭重复联动。电脑急停不能撤回已发送的消息。",default="cancel",parent=app.root) and proc is m.proc and m.online:
+            if single:note(m.labels[key]+" · "+m.send(key))
             elif m.start(True):note("联动已开启，持续转发新增事件，跳过历史日志。")
     btn(edit,"填入空缺建议 ID",lambda:save(all_ids=True),width=145,sz=9).pack(side="left")
     btn(edit,"单次发送",lambda:allow(True),width=98).pack(side="right")
     prev=btn(controls,"离线预览",preview,width=110);prev.pack(side="left")
     live=btn(controls,"开始联动",allow,ui.BLUE,width=155);live.pack(side="right")
-    note("可先离线预览，无需 GameHub 或手机。")
+    note("指令集配置损坏，请检查配置文件。" if m.profiles.error else "可先离线预览，无需 GameHub 或手机。")
     messages={"online":"IM 在线。手机停留在游戏详情页，电脑点「开始联动」。","offline":"IM 已离线，请重新登录。","login_failed":"登录失败或扫码过期，请检查连接码及网络。","timeout":"请求超时，已断开，不重试。","sent":"IM 已接收，手机执行情况请在 App 确认。","failed":"发送失败，已断开，不补发。","closed":"登录组件已退出。","kicked":"账号已在其他位置登录。"}
     messages.update(qr_rejected="扫码申请未通过，请核对游戏唯一码或平台权限。",qr_network="扫码服务连接失败，请检查网络后重试。",qr_expired="二维码已过期，请重新生成。",qr_auth="扫码已完成，但登录失败，请尝试连接码登录。")
     def refresh():

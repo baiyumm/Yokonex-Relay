@@ -67,6 +67,9 @@ class Tail:
         lines = (self.partial + chunk).split(b"\n")
         tail = lines.pop()
         self.partial = tail if len(tail) <= 128 else b"?"
+        return self.decode(lines)
+
+    def decode(self, lines):
         events = []
         for line in lines:
             if not line.startswith(PREFIX):

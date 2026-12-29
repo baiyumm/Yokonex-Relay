@@ -1,5 +1,7 @@
 """Run the actual Tk entry points hidden, with isolated relay and fake GameHub."""
-import runpy, sys, tkinter as tk, unittest
+import runpy, sys, tkinter as tk, unittest, tempfile
+from tkinter import ttk
+from mobile import Mobile
 from pathlib import Path
 from unittest.mock import patch,Mock
 import receiver, connection
@@ -8,10 +10,13 @@ class StartupTests(unittest.TestCase):
     def test_manual_start(self):
         for args,page in [(['--home'],0),(['--connect'],2),(['--connect','--radio'],3),(['--phone'],4),([],0)]:
             with self.subTest(args=args):
+                tmp=tempfile.TemporaryDirectory()
+                self.addCleanup(tmp.cleanup)
+                mobile=Mobile(Path(tmp.name)/"bindings.json")
                 root=tk.Tk()
                 root.withdraw()
                 wake=Mock(return_value=False)
-                with patch.object(sys,'argv',['simulator.pyw',*args]),patch.object(tk,'Tk',return_value=root),patch.object(root,'mainloop'),patch('connection.instance',return_value=wake),patch('connection.open_relay',side_effect=receiver.listen),patch('connection.start_gamehub',return_value='') as start,patch('connection.sync',return_value=connection.Link('OK','ready',4,5)) as sync,patch('bluetooth_link.direct_idle',return_value=True):
+                with patch('phone_view.Mobile',return_value=mobile),patch.object(sys,'argv',['simulator.pyw',*args]),patch.object(tk,'Tk',return_value=root),patch.object(root,'mainloop'),patch('connection.instance',return_value=wake),patch('connection.open_relay',side_effect=receiver.listen),patch('connection.start_gamehub',return_value='') as start,patch('connection.sync',return_value=connection.Link('OK','ready',4,5)) as sync,patch('bluetooth_link.direct_idle',return_value=True):
                     app=runpy.run_path(str(Path(__file__).with_name('simulator.pyw')),run_name='__main__')['app']
                     try:
                         self.assertEqual(app.current,page)
@@ -19,6 +24,8 @@ class StartupTests(unittest.TestCase):
                         self.assertFalse(hasattr(app,"guide"))
                         self.assertFalse(app.mobile.linked)
                         self.assertFalse(app.link_active or app.auto.get() or app.start_requested or app.checking)
+                        if args==["--phone"]:
+                            self.check_profiles(root,app)
                         if app.wake:
                             app.wake.return_value=True
                             app.wake.phone=app.wake.radio=False
@@ -46,5 +53,31 @@ class StartupTests(unittest.TestCase):
                         self.assertEqual(sync.call_count,2)
                     finally:
                         for timer in root.tk.call('after','info'):root.tk.call('after','cancel',timer)
+                        root.update_idletasks()
                         app.close()
 
+
+    def check_profiles(self,root,app):
+        def walk(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from walk(child)
+        def press(widget,text):
+            next(c for c in walk(widget) if getattr(c,"text",None)==text).run()
+        page=app.pages[4]
+        pick=next(c for c in walk(page) if isinstance(c,ttk.Combobox))
+        press(page,"新建")
+        win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
+        name,code=[c for c in walk(win) if type(c) is tk.Entry]
+        name.insert(0,"测试游戏")
+        code.insert(0,"demo.game")
+        press(win,"保存并切换")
+        self.assertEqual(pick.get(),"测试游戏")
+        self.assertEqual(app.mobile.profile.code,"demo.game")
+        press(page,"填入空缺建议 ID")
+        self.assertEqual(app.mobile.mapping,{"hit":"hit","win":"win"})
+        pick.current(0)
+        pick.event_generate("<<ComboboxSelected>>")
+        root.update_idletasks()
+        self.assertEqual(len(app.mobile.labels),14)
+        self.assertEqual(app.mobile.mapping,{})
