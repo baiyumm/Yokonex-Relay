@@ -40,8 +40,15 @@ def isolated(wave_id, family="EMS"):
         put(config/'game_integrations.json',{'sim':{'enabled':True,'events_enabled':{'sim.test':True},'mappings':{'sim.test':'sim-test'}}})
         def call(path,method='GET',body=None):
             return request(port,path,method,body)
+        # taskkill also ends the one-file bootloader. Keep its _MEI extraction
+        # inside this test's TemporaryDirectory so Python owns cleanup on exit.
+        scratch=tmp/'gateway-temp'
+        scratch.mkdir()
+        env=dict(os.environ,YOKONEX_BASE_DIR=td,PYTHONUTF8='1',NO_PROXY='127.0.0.1,localhost',
+                 TEMP=str(scratch),TMP=str(scratch),TMPDIR=str(scratch))
         with (tmp/'run.txt').open('wb') as out:
-            child=subprocess.Popen([str(hub)],cwd=td,env={**os.environ,'YOKONEX_BASE_DIR':td,'PYTHONUTF8':'1','NO_PROXY':'127.0.0.1,localhost'},stdout=out,stderr=out,creationflags=subprocess.CREATE_NO_WINDOW)
+            child=subprocess.Popen([str(hub)],cwd=td,env=env,stdout=out,stderr=out,
+                                   creationflags=subprocess.CREATE_NO_WINDOW)
             try:
                 for i in range(100):
                     if child.poll()!=None: raise RuntimeError('gateway exit')

@@ -126,6 +126,19 @@ class Tests(unittest.TestCase):
 
 
 class ReconnectTests(unittest.TestCase):
+    def test_gateway_temp_cleanup(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as sandbox:
+            setting=dict(TEMP=sandbox,TMP=sandbox,TMPDIR=sandbox)
+            with patch.dict(os.environ,setting),patch.object(tempfile,"tempdir",sandbox):
+                with self.assertRaisesRegex(RuntimeError,"abort test"):
+                    with isolated("ems-preset-01"):
+                        self.assertEqual(os.environ["TEMP"],sandbox)
+                        self.assertFalse(list(Path(sandbox).glob("_MEI*")))
+                        raise RuntimeError("abort test")
+                self.assertEqual(list(Path(sandbox).iterdir()),[])
+
+
     def test_restart(self):
         with listen(Fleet()) as server:
             try:

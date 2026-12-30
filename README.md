@@ -2,7 +2,7 @@
 
 把电脑上的游戏事件转成役次元 App 指令。先在电脑上确认事件，再连接手机，最后开启自动联动。
 
-**[下载中继中心（Windows 64 位）](https://github.com/baiyumm/Yokonex-Relay/releases/download/local-v2.14.0/Yokonex-Relay-Local-2.14.0.zip)**　·　[全部下载与更新说明](https://github.com/baiyumm/Yokonex-Relay/releases/latest)　·　[快速上手](#setup)　·　[冷却与排队](#cooldowns)　·　[常见问题](#faq)
+**[下载中继中心（Windows 64 位）](https://github.com/baiyumm/Yokonex-Relay/releases/download/local-v2.14.1/Yokonex-Relay-Local-2.14.1.zip)**　·　[全部下载与更新说明](https://github.com/baiyumm/Yokonex-Relay/releases/latest)　·　[快速上手](#setup)　·　[冷却与排队](#cooldowns)　·　[常见问题](#faq)
 
 适用于 Windows 10 / 11。电脑和手机可以使用不同网络，联动时两端都要联网。无需另外安装 GameHub、Python 或 Node.js。
 
