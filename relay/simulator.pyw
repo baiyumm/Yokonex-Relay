@@ -93,7 +93,10 @@ class Button(tk.Canvas):
         fg=self.fg or ("white" if fill in (BLUE,GREEN) else A if fill==SOFT else INK)
         if self.off:fill,fg="#eaedf6","#969eb8"
         elif self.over:fill={BLUE:"#5564d6",SOFT:"#e0e6ff",PALE:"#f9dce3"}.get(fill,fill)
-        rounded(self,1,1,w-2,h-2,px(9),fill,BLUE if self.focus_get()==self else "")
+        # A ttk combobox popup only exists in Tcl. focus_get() raises KeyError
+        # while its list owns focus, interrupting periodic UI refresh.
+        focused = str(self.tk.call("focus")) == str(self)
+        rounded(self,1,1,w-2,h-2,px(9),fill,BLUE if focused else "")
         self.create_text(w/2,h/2,text=self.text,font=(F,self.sz,"bold"),fill=fg)
 
 
@@ -152,7 +155,7 @@ class App:
         self.revision=-1
         self.items=[]
         self.graph_key=None
-        root.title("Yokonex Relay   ·   设备中继中心  2.9.0 本地版")
+        root.title("Yokonex Relay   ·   设备中继中心  2.9.1 本地版")
         root.geometry(size(min(1050,int((root.winfo_screenwidth()-36)/scale)),min(758,int((root.winfo_screenheight()-94)/scale))))
         root.minsize(px(942),px(685))
         root.configure(bg=BG)

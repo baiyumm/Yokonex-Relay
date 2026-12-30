@@ -66,6 +66,18 @@ class StartupTests(unittest.TestCase):
             next(c for c in walk(widget) if getattr(c,"text",None)==text).run()
         page=app.pages[4]
         pick=next(c for c in walk(page) if isinstance(c,ttk.Combobox))
+        # Simulate focus on the Tcl-only list during a button redraw.
+        popup=root.tk.call("ttk::combobox::PopdownWindow",pick)
+        button=next(c for c in walk(page) if getattr(c,"text",None)=="离线预览")
+        root.tk.call("rename","focus","original_focus")
+        try:
+            root.tk.call("proc","focus","args","return "+str(popup)+".f.l")
+            with patch.object(button,"winfo_width",return_value=110):
+                button.paint()
+                self.assertTrue(button.find_all())
+        finally:
+            root.tk.call("rename","focus","")
+            root.tk.call("rename","original_focus","focus")
         press(page,"新建")
         win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
         name,code=[c for c in walk(win) if type(c) is tk.Entry]

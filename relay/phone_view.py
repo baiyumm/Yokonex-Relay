@@ -248,6 +248,12 @@ def build(app,page,ui):
     messages={"online":"IM 在线。手机停留在游戏详情页，电脑点「开始联动」。","offline":"IM 已离线，请重新登录。","login_failed":"登录失败或扫码过期，请检查连接码及网络。","timeout":"请求超时，已断开，不重试。","sent":"IM 已接收，手机执行情况请在 App 确认。","failed":"发送失败，已断开，不补发。","closed":"登录组件已退出。","kicked":"账号已在其他位置登录。"}
     messages.update(qr_rejected="扫码申请未通过，请核对游戏唯一码或平台权限。",qr_network="扫码服务连接失败，请检查网络后重试。",qr_expired="二维码已过期，请重新生成。",qr_auth="扫码已完成，但登录失败，请尝试连接码登录。")
     def refresh():
+        try:
+            refresh_once()
+        finally:
+            if app.root.winfo_exists():
+                app.root.after(120,refresh)
+    def refresh_once():
         for t,v in m.state():
             if t=="qr":
                 try:qrshow(v)
@@ -276,5 +282,4 @@ def build(app,page,ui):
         badge.config(text="联动中" if m.linked else "联动已关闭",fg=ui.RED if m.linked else ui.SUB)
         prev.config(text="停止预览" if m.preview and not m.linked else "仅预览" if m.linked else "离线预览")
         live.config(text="关闭联动" if m.linked else "开始联动",bg=ui.RED if m.linked else ui.BLUE)
-        app.root.after(120,refresh)
     refresh()
