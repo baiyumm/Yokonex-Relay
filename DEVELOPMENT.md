@@ -35,6 +35,6 @@ profiles.py 维护指令集和事件来源。内置以撒由 phone_events.Tail �
 
 ## DDNet
 
-基于 [DDNet 20.3](https://github.com/ddnet/ddnet/tree/20.3) 的客户端格式。ddnet_demo.py 保留上游频率表来源与许可，解析自动录像、地图传送层和快照差分。ddnet_events.py 按本机 PlayerInfo 过滤，使用 DDNetCharacter 的 FreezeEnd 判断冻结，周期按 50 tick/s 计算。HammerHit 只有坐标，目标归属为估计。ddnet_live.py 只读取用户主动创建的接收日志，按快照基线重组并检查数据总和，不读取发送日志，不建立连接。接入方式仅在本次选择有效。
+基于 [DDNet 20.3](https://github.com/ddnet/ddnet/tree/20.3) 的客户端格式。ddnet_demo.py 保留上游频率表来源与许可，解析自动录像、地图传送层和快照差分。ddnet_events.py 按本机 PlayerInfo 过滤，使用 DDNetCharacter 的 FreezeEnd 判断冻结，周期按 50 tick/s 计算。HammerHit 只有坐标，目标归属为估计。ddnet_live.py 只读取用户主动创建的接收日志中的地图标识、死亡通知与快照，优先从本机地图缓存加载传送层，按快照基线重组并检查数据总和，不读取发送日志，不建立连接。接入方式仅在本次选择有效。
 
 测试使用临时目录和合成快照。不要提交玩家录像、地图、网络记录或配置。

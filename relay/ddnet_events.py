@@ -14,6 +14,7 @@ EVENTS = {"hammered":"被锤击", "teleported":"进入传送门", "frozen":"变�
           "map_entered":"进入地图", "finished":"通过终点"}
 LASER = struct.unpack(">4i",bytes.fromhex("29de68a2692831b88360a2307e0d844f"))
 FINISH = struct.unpack(">4i",bytes.fromhex("68bf8939ef553878908213527eb0a597"))
+TEAM_KILL = bytes.fromhex("00ee610b6f909f311e93f711a95f55a086")
 FREEZE_INTERVAL = 3 * 50
 
 
@@ -77,8 +78,25 @@ class Detector:
         self.last_portal = -100
 
         self.entered = False
+        self.local = None
+        self.dead = False
         self.deep = False
         self.beams = set()
+
+    def death_message(self, msg):
+        # Sv_KillMsg (4 << 1) or the initiating player in Sv_KillMsgTeam.
+        # All valid client ids fit one packed byte under the 0.6 protocol.
+        if msg.startswith(TEAM_KILL) and len(msg)>=len(TEAM_KILL)+2:
+            victim = msg[len(TEAM_KILL)+1]
+        elif len(msg)>=5 and msg[0]==8 and msg[3]!=0x42:
+            victim = msg[2]  # Ignore WEAPON_GAME (team changes/disconnects).
+        else:
+            return []
+        if victim!=self.local or self.dead:return []
+        self.dead = True
+        self.next_freeze = None
+        self.deep = False
+        return ["died"]
 
     def impacts(self, tick, items, types, cid, pos, before):
         # Server snapshots describe effects, not who received them.
@@ -109,6 +127,8 @@ class Detector:
     def observe(self, tick, items):
         cid = next((k&65535 for k,v in items.items()
                     if k>>16==10 and len(v)==5 and v[0]==1 and v[2]>=0),None)
+        if cid is not None and cid!=self.local:
+            self.local,self.dead = cid,False
         core = items.get(9<<16 | cid) if cid is not None else None
         previous = self.previous
         events = []
@@ -117,13 +137,15 @@ class Detector:
             self.entered = True
         if not core or len(core)!=22:
             # Tele-gun also generates death particles, but retains the character.
-            if previous and previous[0]==cid and any(
+            if not self.dead and previous and previous[0]==cid and any(
                     k>>16==17 and len(v)==3 and v[2]==cid for k,v in items.items()):
+                self.dead = True
                 events.append("died")
             self.previous = self.next_freeze = None
             self.deep = False
             self.beams.clear()
             return events
+        self.dead = False
         pos = position(core,tick)
         self.previous = cid,pos,tick
         if not previous or previous[0]!=cid or tick<previous[2]:
@@ -168,6 +190,11 @@ class Stream:
             self.tick = payload
         elif kind==0:
             self.tick += payload
+        elif kind==2:
+            words = unpack(payload)
+            if words and words[0]&255 in (0,8):
+                raw = b"".join((word & 0xffffffff).to_bytes(4,"little") for word in words[:5])
+                return self.detector.death_message(raw)
         elif kind==1 or (kind==3 and self.items is not None):
             data = unpack(payload)
             self.items = snapshot(data) if kind==1 else delta(self.items,data)

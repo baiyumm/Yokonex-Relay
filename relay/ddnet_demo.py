@@ -152,13 +152,13 @@ def chunks(buf):
         yield pos, flag>>5, buf[pos-n:pos]
 
 
-def portals(file, size):
+def portals(file, size, base_offset=484):
     """Only decode the embedded map's teleport layer."""
     if size<36:return {}
     def read(offset, count):
         if not 0<=offset<=offset+count<=size:
             raise ValueError("map offsets")
-        file.seek(484+offset)
+        file.seek(base_offset+offset)
         return file.read(count)
     magic, ver, _, _, types, items, blocks, length, _ = struct.unpack("<4s8i",read(0,36))
     if magic!=b"DATA" or ver!=4 or not 0<=types<=4096 or not 0<=items<=65536 or not 0<blocks<=65536:

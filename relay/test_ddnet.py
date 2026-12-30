@@ -99,6 +99,50 @@ class DDNetTests(unittest.TestCase):
         s[17<<16][2] = 1
         self.assertFalse(d.observe(6,s))
 
+    def test_k_self_kill_and_particles(self):
+        from ddnet_events import TEAM_KILL
+        from ddnet_live import messages
+        tail = LiveTail()
+        tail.detector.observe(1,frame())
+        kill = bytes([8,0,0,65,0])
+        self.assertEqual(list(messages(bytes([64,5,1])+kill)),[kill])
+        self.assertFalse(tail.process(bytes([8,1,1,65,0])))
+        self.assertFalse(tail.process(bytes([8,0,0,66,0])))
+        self.assertEqual(tail.process(kill),["died"])
+        self.assertFalse(tail.process(kill))
+        dead = frame()
+        del dead[9<<16]
+        dead[17<<16] = [16,16,0]
+        self.assertFalse(tail.detector.observe(2,dead))
+        tail.detector.observe(40,frame())
+        self.assertFalse(tail.process(TEAM_KILL+bytes([2,1])))
+        self.assertEqual(tail.process(TEAM_KILL+bytes([2,0])),["died"])
+
+    def test_demo_kill(self):
+        from ddnet_events import Stream
+        from unittest.mock import patch
+        stream = Stream({})
+        stream.detector.observe(1,frame())
+        with patch("ddnet_events.unpack",return_value=[0x41000008,0]):
+            self.assertEqual(stream.feed(2,b""),["died"])
+            self.assertFalse(stream.feed(2,b""))
+
+    def test_cached_map_without_demo(self):
+        import zlib
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            maps = root/"downloadedmaps"
+            maps.mkdir()
+            (maps/"Test_abc.map").write_bytes(b"map data")
+            t = LiveTail()
+            t.map_name = "Test"
+            t.map_crc = zlib.crc32(b"map data")
+            with patch("ddnet_live.portals",return_value={(1,2):(26,1)}) as parser:
+                t.load_map(root/"dumps")
+                self.assertEqual(parser.call_args.args[2],0)
+                self.assertEqual(t.detector.tiles[(1,2)],(26,1))
+
     def test_impacts_and_finish(self):
         d = Detector({})
         d.observe(10,frame())

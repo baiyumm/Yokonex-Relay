@@ -87,8 +87,8 @@ def build(app,page,ui):
             if m.profile.source=="ddnet":
                 mode=messagebox.askyesnocancel("DDNet · 选择接入方式",
                     "「是」实时模式（实验）\n先点离线预览，再在进服前按 F1 输入 dbg_lognetwork，进服后观察联动记录。结束后再输入一次关闭记录。\n\n"
-                    "注意：DDNet 会在 dumps 文件夹持续保存收发记录，可能含聊天、登录信息等。请勿分享，避免在记录期间输入密码。中继中心只读取正在写入的接收日志中的地图和快照。关闭联动不会关闭游戏记录。\n\n"
-                    "「否」自动录像模式\n游戏中按 F1 输入 cl_auto_demo_record 1，重新进图。事件可能延迟或成批出现。两种模式识别传送门都需要自动录像。\n\n"
+                    "注意：DDNet 会在 dumps 文件夹持续保存收发记录，可能含聊天、登录信息等。请勿分享，避免在记录期间输入密码。中继中心只读取正在写入的接收日志中的地图、死亡通知和快照。关闭联动不会关闭游戏记录。\n\n"
+                    "「否」自动录像模式\n游戏中按 F1 输入 cl_auto_demo_record 1，重新进图。事件可能延迟或成批出现。实时模式优先读本机地图缓存，缺失时再从录像读取传送层。\n\n"
                     "切换会停止预览并清空队列。取消保留当前模式。",parent=app.root,default="cancel")
                 if mode is not None and mode!=m.realtime:
                     m.ddnet_mode(mode)

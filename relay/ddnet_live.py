@@ -5,7 +5,7 @@ import uuid
 import zlib
 
 from ddnet_demo import delta, portals
-from ddnet_events import Detector
+from ddnet_events import Detector, TEAM_KILL
 
 
 def integer(buf, pos):
@@ -29,7 +29,7 @@ def messages(body):
         size = (a&63)*16+(b&15)
         pos += 3 if a&64 else 2
         if size<1 or pos+size>len(body):return
-        if body[pos] in (5,11,13,15):
+        if body[pos] in (5,8,11,13,15) or body.startswith(TEAM_KILL,pos):
             yield body[pos:pos+size]
         pos += size
 
@@ -53,12 +53,31 @@ class LiveTail:
         self.last_frame = None
         self.next_map_check = 0
         self.map_crc = None
+        self.map_name = ""
         self.status = "等待完整快照，请重新进服"
 
     def load_map(self, folder):
         if self.map_crc is None or time.monotonic()<self.next_map_check:return
         self.next_map_check = time.monotonic()+1
         # Match only a locally recorded map. Never use a server-provided path.
+        # Match local cache names, then verify the map contents against the
+        # server CRC before reading a layer. Never open a path from a message.
+        if self.map_name:
+            for sub in ("downloadedmaps","maps"):
+                for path in (folder.parent/sub).glob("*.map"):
+                    stem = path.stem
+                    if stem!=self.map_name and stem.rpartition("_")[0]!=self.map_name:continue
+                    try:
+                        with path.open("rb") as f:
+                            size = f.seek(0,2)
+                            if size>64*1024*1024:continue
+                            f.seek(0)
+                            if zlib.crc32(f.read(size))!=self.map_crc:continue
+                            self.detector.tiles = portals(f,size,0)
+                            self.map_crc = None
+                            return
+                    except (OSError,ValueError,struct.error,zlib.error):
+                        continue
         recordings = (folder.parent/"demos"/"auto").glob("*.demo")
         for path in sorted(recordings,key=lambda p:p.stat().st_ctime,reverse=True):
             with path.open("rb") as f:
@@ -71,9 +90,12 @@ class LiveTail:
                     return
 
     def process(self, msg):
+        if msg[0]==8 or msg.startswith(TEAM_KILL):
+            return self.detector.death_message(msg)
         if msg[0]==5:
             crc,_ = integer(msg,msg.index(0,1)+1)
             self.reset()
+            self.map_name = msg[1:msg.index(0,1)].decode("utf8","replace")
             self.map_crc = crc & 0xffffffff
             return []
         tick,pos = integer(msg,1)
@@ -172,6 +194,7 @@ class LiveTail:
                     for msg in messages(buf[pos:pos+size]):
                         try:
                             found = self.process(msg)
+                            if msg[0]==5:self.load_map(folder)
                         except (ValueError,IndexError):
                             continue
                         if self.offset+pos-8>=self.baseline:
