@@ -26,8 +26,8 @@ def editor(app,ui,apply,new=False):
     name=field("指令集名称","" if new else old.name)
     code=field("役次元游戏唯一码（可选，扫码时使用）","" if new else old.code)
     caption("事件来源")
-    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件"],state="readonly" if new else "disabled",font=(ui.F,10))
-    source.current(0 if new or old.source=="lines" else 1)
+    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件","DDNet · 3 项事件"],state="readonly" if new else "disabled",font=(ui.F,10))
+    source.current(0 if new else ("lines","isaac","ddnet").index(old.source))
     source.pack(fill="x")
     panel=ui.box(body)
     panel.pack(fill="x")
@@ -46,6 +46,9 @@ def editor(app,ui,apply,new=False):
             hint.config(text="可先绑定并单次发送。自动联动需要游戏插件向专属日志逐行写入事件 ID。")
         else:
             panel.pack_forget()
+            if source.current()==2:
+                hint.config(text="读取 DDNet 自动录像。被锤击、进入传送门、变成黑蛋。冻结时立即一次，此后每 3 秒一次，解冻停止。录像写入可能延迟。")
+                return
             hint.config(text="使用以撒 Mod 的事件和游戏日志。每套指令集分别保存绑定和游戏唯一码。")
     source.bind("<<ComboboxSelected>>",update)
     update()
@@ -55,7 +58,7 @@ def editor(app,ui,apply,new=False):
         try:
             custom=source.current()==0
             p=Profile(uuid4().hex if new else old.id,name.get().strip(),code.get().strip(),
-                      "lines" if custom else "isaac",parse_events(rows.get("1.0","end")) if custom else {})
+                      ("lines","isaac","ddnet")[source.current()],parse_events(rows.get("1.0","end")) if custom else {})
             validate(p,m.profiles.all)
             if not new and p==old:
                 win.destroy()

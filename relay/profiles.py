@@ -3,6 +3,7 @@ from dataclasses import dataclass, asdict
 import json
 import re
 from cooldowns import rule
+import ddnet_events
 from phone_events import EVENTS, Tail, default_log
 
 DEFAULT = "isaac"
@@ -51,12 +52,15 @@ class Profile:
 
     @property
     def events(self):
+        if self.source=="ddnet":return ddnet_events.EVENTS
         return EVENTS if self.source=="isaac" else self.rows
 
     def tail(self):
+        if self.source=="ddnet":return ddnet_events.DemoTail()
         return Tail() if self.source=="isaac" else LineTail(self.rows)
 
     def log(self, root, override):
+        if self.source=="ddnet":return override or ddnet_events.directory()
         if self.source=="isaac":
             return override or default_log()
         return root/"game-input"/(self.id+".log")
@@ -73,9 +77,9 @@ def validate(p, profiles):
         raise ValueError("已有同名指令集。")
     if p.code and not re.fullmatch(r"[\w.-]{1,128}",p.code):
         raise ValueError("请填写游戏唯一码，或留空。请勿填写连接码。")
-    if p.source not in ("isaac","lines") or (p.id==DEFAULT and p.source!="isaac"):
+    if p.source not in ("isaac","lines","ddnet") or (p.id==DEFAULT and p.source!="isaac"):
         raise ValueError("不支持该事件来源。")
-    if not isinstance(p.rows,dict) or (p.source=="isaac" and p.rows):
+    if not isinstance(p.rows,dict) or (p.source!="lines" and p.rows):
         raise ValueError("事件表无效。")
     if p.source=="lines":
         rows=parse_events("\n".join(f"{k} {v}" for k,v in p.rows.items()))

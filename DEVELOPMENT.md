@@ -32,3 +32,9 @@ python -B -m unittest discover -s relay
 profiles.py 维护指令集和事件来源。内置以撒由 phone_events.Tail 读取日志，自定义游戏使用 LineTail 读取各自的专属日志。添加原生适配时扩展 Profile.events、tail、log、suggestion 及编辑器来源，并补充测试。读取器 poll(path) 返回 (事件键, 会话标识) 列表，tail.session 表示当前游戏会话。不得从指令集加载可执行脚本。
 
 默认映射继续存放在 mobile-events.json，其他指令集的定义和绑定保存在 mobile-events.profiles.json。两者只保存在本机。切换时丢弃旧会话回调并重新建立日志游标，禁止沿用登录凭据或自动恢复发送。
+
+## DDNet
+
+基于 [DDNet 20.3](https://github.com/ddnet/ddnet/tree/20.3) 的客户端格式。ddnet_demo.py 保留上游频率表来源与许可，解析自动录像、地图传送层和快照差分。ddnet_events.py 按本机 PlayerInfo 过滤，使用 DDNetCharacter 的 FreezeEnd 判断冻结，周期按 50 tick/s 计算。HammerHit 只有坐标，目标归属为估计。ddnet_live.py 只读取用户主动创建的接收日志，按快照基线重组并检查数据总和，不读取发送日志，不建立连接。接入方式仅在本次选择有效。
+
+测试使用临时目录和合成快照。不要提交玩家录像、地图、网络记录或配置。

@@ -101,3 +101,18 @@ class StartupTests(unittest.TestCase):
         root.update_idletasks()
         self.assertEqual(len(app.mobile.labels),14)
         self.assertEqual(app.mobile.mapping,{})
+
+        press(page,"新建")
+        win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
+        name=next(c for c in walk(win) if type(c) is tk.Entry)
+        name.insert(0,"DDNet")
+        source=next(c for c in walk(win) if isinstance(c,ttk.Combobox))
+        source.current(2)
+        source.event_generate("<<ComboboxSelected>>")
+        press(win,"保存并切换")
+        self.assertEqual(pick.get(),"DDNet")
+        self.assertEqual(list(app.mobile.labels.values()),["被锤击","进入传送门","变成黑蛋"])
+        with patch("phone_view.messagebox.askyesnocancel",return_value=True):
+            press(page,"接入方式")
+        self.assertTrue(app.mobile.realtime)
+        self.assertFalse(app.mobile.preview or app.mobile.linked)

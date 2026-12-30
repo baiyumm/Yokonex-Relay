@@ -109,6 +109,7 @@ class Mobile:
 
     def _load(self,p):
         self.cool=Cooldowns(self.profiles.cooldowns.get(p.id,{}))
+        self.realtime=False
         self.profile=p
         self.labels=p.events
         self.path=self.base_path
@@ -229,10 +230,22 @@ class Mobile:
             self.close()
             yield "timeout",""
 
+    def ddnet_mode(self,realtime):
+        if self.profile.source!="ddnet":raise ValueError("当前不是 DDNet")
+        self.stop()
+        self.preview=False
+        self.realtime=realtime
+        base=self.profile.log(self.base_path.parent,self.log_override)
+        self.log=base.parent.parent/"dumps" if realtime else base
+        self.tail=self.profile.tail()
+
     def start(self,live=False):
         if live and (not self.online or not self.mapping):return False
         self.stop()
-        self.tail=self.profile.tail()
+        if self.realtime:
+            from ddnet_live import LiveTail
+            if not self.preview:self.tail=LiveTail()
+        else:self.tail=self.profile.tail()
         self.tail.poll(self.log)
         self.preview=True
         self.linked=bool(live)

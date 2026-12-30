@@ -84,7 +84,17 @@ def build(app,page,ui):
     count.pack(side="left",padx=px(9))
     def reference():
         try:
-            if m.profile.source=="isaac":
+            if m.profile.source=="ddnet":
+                mode=messagebox.askyesnocancel("DDNet · 选择接入方式",
+                    "「是」实时模式（实验）\n先点离线预览，再在进服前按 F1 输入 dbg_lognetwork，进服后观察联动记录。结束后再输入一次关闭记录。\n\n"
+                    "注意：DDNet 会在 dumps 文件夹持续保存收发记录，可能含聊天、登录信息等。请勿分享，避免在记录期间输入密码。中继中心只读新接收文件中的地图和快照。关闭联动不会关闭游戏记录。\n\n"
+                    "「否」自动录像模式\n游戏中按 F1 输入 cl_auto_demo_record 1，重新进图。事件可能延迟或成批出现。两种模式识别传送门都需要自动录像。\n\n"
+                    "切换会停止预览并清空队列。取消保留当前模式。",parent=app.root,default="cancel")
+                if mode is not None and mode!=m.realtime:
+                    m.ddnet_mode(mode)
+                    update_ddnet_hint()
+                    note("已切换接入方式，请重新开启预览。")
+            elif m.profile.source=="isaac":
                 os.startfile(BASE/"以撒事件表.csv")
             else:
                 m.log.parent.mkdir(parents=True,exist_ok=True)
@@ -144,6 +154,10 @@ def build(app,page,ui):
     def index():return (items.curselection() or (0,))[0]
     def selected(evt=None):
         cmd.delete(0,"end");cmd.insert(0,m.mapping.get(keys[index()],""))
+    def update_ddnet_hint():
+        ref.config(text="接入方式")
+        mode="实时记录（实验）" if m.realtime else "自动录像（有延迟）"
+        hint.config(text=mode+" · 冻结立即触发，此后每 3 秒一次")
     def fill(i):
         keys[:]=m.labels
         sync_picker()
@@ -151,6 +165,8 @@ def build(app,page,ui):
         custom=m.profile.source=="lines"
         ref.config(text="复制日志路径" if custom else "打开事件表")
         hint.config(text="事件 ID → App 指令 ID 或序号（如 #0）" if custom else "填 App 指令 ID，或用 #0、#1 表示指令序号。")
+        if m.profile.source=="ddnet":
+            update_ddnet_hint()
         items.delete(0,"end")
         for j,k in enumerate(keys):
             name=m.labels[k]+("  ("+k+")" if custom else "")
@@ -227,6 +243,7 @@ def build(app,page,ui):
         if m.linked:m.stop();note("已停止自动发送，等待队列已清空。");return
         if m.preview:m.preview=False;note("预览已关闭。");return
         m.start()
+        if m.profile.source=="ddnet":note(m.tail.status);return
         note("只预览新增事件，不发送。" if m.log.exists() else "等待游戏日志，请启动游戏或检查插件。")
     def allow(single=False):
         key=keys[index()]
@@ -237,6 +254,8 @@ def build(app,page,ui):
         if app.radio.armed():note("请先锁定蓝牙转发。");return
         proc=m.proc
         msg=f"发送一次「{m.labels[key]}」→ {m.mapping[key]}" if single else f"持续转发 {len(m.mapping)} 项已绑定事件，直到关闭联动或断开连接。冷却中的事件会排队，停止会清空队列。需要停止时请点「关闭联动」"
+        if not single and m.profile.source=="ddnet" and not m.realtime:
+            msg+="。自动录像会延迟或集中触发，可能在解冻后才发送"
         if messagebox.askokcancel("确认向手机发送？",f"「{m.profile.name}」"+msg+"。手机可能立即执行设备动作。请核对 App 配置，关闭重复联动。电脑急停不能撤回已发送的消息。",default="cancel",parent=app.root) and proc is m.proc and m.online:
             if single:note(m.labels[key]+" · "+m.send(key))
             elif m.start(True):note("联动已开启，持续转发新增事件，跳过历史日志。")
@@ -268,7 +287,9 @@ def build(app,page,ui):
                 if t.startswith("qr_") or t=="login_failed":messagebox.showwarning("手机登录",msg,parent=app.root)
         if m.linked and app.radio.armed():
             m.stop();note("手机自动联动已结束。")
+        previous_status=getattr(m.tail,"status",None)
         for msg in m.events():note(msg)
+        if previous_status!=getattr(m.tail,"status",None):note(m.tail.status)
         queue_title.config(text=f"等待发送 {len(m.cool.pending)} 条")
         rows=list(m.cool.status(time.monotonic(),m.labels))
         if rows:
