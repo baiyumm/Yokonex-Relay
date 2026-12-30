@@ -3,7 +3,7 @@ from pathlib import Path
 from dataclasses import replace
 from unittest.mock import Mock
 from mobile import Mobile
-from profiles import Profile, DEFAULT, parse_events
+from profiles import Profile, DEFAULT, DDNET_ID, parse_events
 
 class ProfileTests(unittest.TestCase):
     def setUp(self):
@@ -42,6 +42,18 @@ class ProfileTests(unittest.TestCase):
         loaded.switch(self.first)
         self.assertEqual(loaded.mapping["isaac_rep_plus.player_died"],"#2")
 
+    def test_builtin_ddnet(self):
+        m=self.m
+        m.switch(m.profiles.all[DDNET_ID])
+        self.assertEqual(m.profile.code,"com.baiyumao.ddnet")
+        self.assertEqual(len(m.mapping),10)
+        self.assertEqual(m.mapping,{k:k for k in m.labels})
+        self.assertFalse(m.online or m.linked or m.preview or m.realtime)
+        m.bind("died","custom")
+        self.assertEqual(Mobile(self.path).mapping["died"],"custom")
+        m.switch(self.first,remove=DDNET_ID)
+        self.assertNotIn(DDNET_ID,Mobile(self.path).profiles.all)
+
     def test_sources(self):
         m=self.m
         m.switch(self.game)
@@ -71,7 +83,7 @@ class ProfileTests(unittest.TestCase):
         m.switch(replace(self.game,rows={"hit":"其他","win":"胜利"}))
         self.assertEqual(m.mapping,{"win":"win"})
         m.switch(self.first,remove=self.game.id)
-        self.assertEqual(list(Mobile(self.path).profiles.all),[DEFAULT])
+        self.assertEqual(list(Mobile(self.path).profiles.all),[DEFAULT,DDNET_ID])
         self.assertNotIn("game.example",m.profiles.path.read_text("utf8"))
         for text in ["","hit","hit 一\nhit 二","../a 一","hit 同名\nwin 同名"]:
             with self.assertRaises(ValueError):parse_events(text)

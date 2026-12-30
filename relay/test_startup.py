@@ -66,6 +66,7 @@ class StartupTests(unittest.TestCase):
             next(c for c in walk(widget) if getattr(c,"text",None)==text).run()
         page=app.pages[4]
         pick=next(c for c in walk(page) if isinstance(c,ttk.Combobox))
+        self.assertIn("DDNet",pick["values"])
         # Simulate focus on the Tcl-only list during a button redraw.
         popup=root.tk.call("ttk::combobox::PopdownWindow",pick)
         button=next(c for c in walk(page) if getattr(c,"text",None)=="离线预览")
@@ -105,12 +106,12 @@ class StartupTests(unittest.TestCase):
         press(page,"新建")
         win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
         name=next(c for c in walk(win) if type(c) is tk.Entry)
-        name.insert(0,"DDNet")
+        name.insert(0,"DDNet 备用")
         source=next(c for c in walk(win) if isinstance(c,ttk.Combobox))
         source.current(2)
         source.event_generate("<<ComboboxSelected>>")
         press(win,"保存并切换")
-        self.assertEqual(pick.get(),"DDNet")
+        self.assertEqual(pick.get(),"DDNet 备用")
         self.assertEqual(len(app.mobile.labels),10)
         self.assertEqual(list(app.mobile.labels.values())[:3],["被锤击","进入传送门","变成黑蛋"])
         with patch("phone_view.messagebox.askyesnocancel",return_value=True):

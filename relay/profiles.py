@@ -7,6 +7,7 @@ import ddnet_events
 from phone_events import EVENTS, Tail, default_log
 
 DEFAULT = "isaac"
+DDNET_ID = "d81bc785ee9b4733af4d74cfc70e8b56"
 ISAAC = "以撒的结合：忏悔+"
 ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,63}")
 
@@ -118,9 +119,15 @@ class Profiles:
             self.bindings=saved
             self.active,self.all=data["active"],profiles
         except FileNotFoundError:
-            pass
+            data={}
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             self.error=True
+            return
+        # Seed once. Never overwrite an existing DDNet profile or restore a removed one.
+        if not data.get("ddnet_seeded") and DDNET_ID not in self.all and not any(
+                p.source=="ddnet" or p.name.casefold()=="ddnet" for p in self.all.values()):
+            self.all[DDNET_ID]=Profile(DDNET_ID,"DDNet","com.baiyumao.ddnet","ddnet",{})
+            self.bindings[DDNET_ID]={key:key for key in ddnet_events.EVENTS}
 
     def save(self,p,remove=None,mapping=None,rules=None):
         if self.error:
@@ -148,7 +155,7 @@ class Profiles:
                    if previous and k in p.events and previous.events.get(k)==p.events[k]}
         cooldowns[p.id]=rules
         profiles[p.id]=p
-        data=dict(active=p.id,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
+        data=dict(active=p.id,ddnet_seeded=True,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),"utf8")

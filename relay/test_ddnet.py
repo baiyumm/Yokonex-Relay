@@ -205,7 +205,7 @@ class DDNetTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             m = Mobile(root/"phone.json",root/"demos"/"auto")
-            m.switch(Profile("a"*32,"DDNet","","ddnet",{}))
+            m.switch(Profile("a"*32,"DDNet 备用","","ddnet",{}))
             m.fill_missing()
             m.ddnet_mode(True)
             m.log.mkdir()
@@ -232,7 +232,7 @@ class DDNetTests(unittest.TestCase):
             root = Path(d)
             m = Mobile(root/"phone.json",root/"demos"/"auto")
             old = m.profile
-            m.switch(Profile("a"*32,"DDNet","","ddnet",{}))
+            m.switch(Profile("a"*32,"DDNet 备用","","ddnet",{}))
             m.fill_missing()
             m.set_cooldown("frozen",2,"A")
             m.ddnet_mode(True)
