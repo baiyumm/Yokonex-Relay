@@ -26,8 +26,8 @@ def editor(app,ui,apply,new=False,game=False):
     name=field("指令集名称","" if new else old.name)
     code=field("役次元游戏唯一码（可选，扫码时使用）","" if game else old.code)
     caption("事件来源")
-    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件","DDNet · 10 项事件"],state="readonly" if game else "disabled",font=(ui.F,10))
-    source.current(0 if game else ("lines","isaac","ddnet").index(old.source))
+    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件","DDNet · 10 项事件","Rabbit and Steel · 9 项事件"],state="readonly" if game else "disabled",font=(ui.F,10))
+    source.current(0 if game else ("lines","isaac","ddnet","rabbit").index(old.source))
     source.pack(fill="x")
     panel=ui.box(body)
     panel.pack(fill="x")
@@ -46,6 +46,9 @@ def editor(app,ui,apply,new=False,game=False):
             hint.config(text="可先绑定并单次发送。自动联动需要游戏插件向专属日志逐行写入事件 ID。")
         else:
             panel.pack_forget()
+            if source.current()==3:
+                hint.config(text="启用 YokonexRelay 并从联动游戏页启动游戏。单人 1P，开局占一格，全伤害 +20%。")
+                return
             if source.current()==2:
                 hint.config(text="读取 DDNet 自动录像。支持进图、死亡、终点及武器命中等。普通冻结立即触发，之后每 3 秒一次，深冻只报一次。录像写入可能延迟。")
                 return
@@ -58,7 +61,7 @@ def editor(app,ui,apply,new=False,game=False):
         try:
             custom=source.current()==0
             p=Profile(uuid4().hex if new else old.id,name.get().strip(),code.get().strip(),
-                      ("lines","isaac","ddnet")[source.current()],parse_events(rows.get("1.0","end")) if custom else {},
+                      ("lines","isaac","ddnet","rabbit")[source.current()],parse_events(rows.get("1.0","end")) if custom else {},
                       old.game if custom and not game else "")
             validate(p,m.profiles.all)
             if not new and p==old:

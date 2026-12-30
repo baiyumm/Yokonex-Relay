@@ -90,6 +90,25 @@ def build(app,page,ui):
     tools=b(right);tools.pack(side="bottom",fill="x",pady=px((10,0)))
     l(tools,"游戏工具",10,ui.INK,True).pack(side="left")
     clean=btn(tools,"清理调试日志",lambda:cleanup(app.root,note),width=112,height=29,sz=9)
+    def launch_rabbit():
+        from tkinter import filedialog
+        import subprocess
+        from pathlib import Path
+        from rabbit_events import default_log
+        path=filedialog.askopenfilename(title="选择 Steam 安装目录中的 RabbitSteel.exe（请先退出游戏）",
+            filetypes=[("Rabbit and Steel","RabbitSteel.exe")],parent=app.root)
+        if not path:return
+        exe=Path(path)
+        if exe.name.lower()!="rabbitsteel.exe" or not (exe.parent/"Mods"/"YokonexRelay"/"SheetList.csv").is_file():
+            note("请选择已安装 YokonexRelay 的 RabbitSteel.exe。")
+            return
+        try:
+            log=default_log()
+            log.parent.mkdir(exist_ok=True)
+            subprocess.Popen([str(exe),"-output",str(log)],cwd=exe.parent)
+            note("已请求启动游戏。请确认 MODS 中已启用 YokonexRelay。")
+        except OSError:note("启动失败，请检查安装目录和日志权限。")
+    launch=btn(tools,"启动游戏",launch_rabbit,width=95,height=29,sz=9)
     def reference():
         try:
             if m.profile.source=="ddnet":
@@ -102,6 +121,9 @@ def build(app,page,ui):
                     m.ddnet_mode(mode)
                     update_ddnet_hint()
                     note("已切换接入方式，请重新开启预览。")
+            elif m.profile.source=="rabbit":
+                import rabbit_events
+                messagebox.showinfo("Rabbit and Steel · 测试版",rabbit_events.GUIDE+f'-output "{rabbit_events.default_log()}"',parent=app.root)
             elif m.profile.source=="isaac":
                 os.startfile(BASE/"以撒事件表.csv")
             else:
@@ -142,7 +164,7 @@ def build(app,page,ui):
             btn(nav,"›",lambda:show_cards((page+1)%total),width=25,height=25).pack(side="left")
         for col,game in enumerate(games[page*2:page*2+2]):
             options=m.profiles.for_game(game)
-            name={"isaac":"以撒 · 忏悔+","ddnet":"DDNet"}.get(game,options[0].name)
+            name={"isaac":"以撒 · 忏悔+","ddnet":"DDNet","rabbit":"Rabbit & Steel"}.get(game,options[0].name)
             active=m.profile.game==game
             subtitle=f"{len(options)} 套指令集"+("  ·  当前" if active else "")
             def select(g=game):
@@ -191,6 +213,7 @@ def build(app,page,ui):
         keys[:]=m.labels
         show_cards()
         clean.pack_forget()
+        launch.pack_forget()
         sync_picker()
         count.config(text=f"已绑定 {len(m.mapping)} / {len(keys)}")
         custom=m.profile.source=="lines"
@@ -199,6 +222,10 @@ def build(app,page,ui):
         if m.profile.source=="ddnet":
             update_ddnet_hint()
             clean.pack(side="right",padx=px(6))
+        elif m.profile.source=="rabbit":
+            launch.pack(side="right",padx=px(6))
+            ref.config(text="接入方式")
+            hint.config(text="测试版 · 单人 1P · 中继水晶占 1 格，全伤害 +20%")
         items.delete(0,"end")
         for j,k in enumerate(keys):
             name=m.labels[k]+("  ("+k+")" if custom else "")

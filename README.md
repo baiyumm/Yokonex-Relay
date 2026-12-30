@@ -1,10 +1,19 @@
 # 设备中继中心 · Yokonex Relay
 
-将《以撒的结合：忏悔+》的 14 种事件和 [DDNet 的 10 种事件](#ddnet)转成役次元 App 指令。你可以先用电脑离线预览事件，再选择哪些事件要联动手机。
+将《以撒的结合：忏悔+》的 14 种事件、 [DDNet 的 10 种事件](#ddnet)和 [Rabbit and Steel 的 9 种事件](#rabbit)转成役次元 App 指令。你可以先用电脑离线预览事件，再选择哪些事件要联动手机。
 
 **[下载最新版](https://github.com/baiyumm/Yokonex-Relay/releases/latest)**　·　[安装与连接](#setup)　·　[事件表](#events)　·　[多游戏指令集](#profiles)　·　[常见问题](#faq)
 
 适用于 Windows 10 / 11（64 位）。以撒支持单人模式，DDNet 为实验支持。手机联动时，电脑和手机都需要联网，可以使用不同网络。无需安装 GameHub、Python 或 Node.js。
+
+<a id="rabbit"></a>
+
+## Rabbit and Steel（单人测试版）
+
+1. 将单独的 `YokonexRelay.zip` 解压到游戏的 `Mods` 下，确认有 `Mods/YokonexRelay/SheetList.csv`。在游戏设置 → MODS 中启用 YokonexRelay 并应用。开局道具「中继水晶」占一格，所有伤害 +20%。关闭 Mod 后新开一局可恢复原有规则。
+2. 打开手机联动，联动游戏翻页选择 Rabbit & Steel。退出已运行的游戏后点「启动游戏」并选择游戏目录下的 RabbitSteel.exe。也可将「接入方式」里显示的 -output 参数加入 Steam 启动选项。直接启动且未设置参数时没有联动日志。
+3. 先开离线预览，再进入单人战斗。默认游戏唯一码为 `com.baiyumao.rabbitandsteel`，需和手机端配置一致。事件包括每场开战、受击、格挡、阵亡、使用主技能、次技能、特殊技能、防御技能、宝石次数耗尽。每个事件均可单独绑定和设置冷却。
+4. 监听玩家 1。格挡根据护盾检查后是否扣血判断。宝石根据红、黄、紫、蓝、绿五种战利品计数从正数降至零判断。格挡和宝石仍为实验识别。日志在 `%LOCALAPPDATA%\RabbitSteel\YokonexRelay.log`，可能含其他 Mod 输出，退出游戏后可删除，请勿公开分享。
 
 <a id="setup"></a>
 

@@ -86,6 +86,14 @@ class StartupTests(unittest.TestCase):
         finally:
             root.tk.call("rename","focus","")
             root.tk.call("rename","original_focus","focus")
+        press(page,"›")
+        press(page,"Rabbit & Steel")
+        self.assertEqual(len(app.mobile.labels),9)
+        self.assertEqual(pick.get(),"Rabbit and Steel")
+        self.assertEqual(app.mobile.profile.code,"com.baiyumao.rabbitandsteel")
+        with patch("phone_view.messagebox.showinfo") as info:
+            press(page,"接入方式")
+            info.assert_called_once()
         press(page,"＋ 添加游戏")
         win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
         name,code=[c for c in walk(win) if type(c) is tk.Entry]

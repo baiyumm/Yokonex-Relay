@@ -3,7 +3,7 @@ from pathlib import Path
 from dataclasses import replace
 from unittest.mock import Mock
 from mobile import Mobile
-from profiles import Profile, DEFAULT, DDNET_ID, parse_events
+from profiles import Profile, DEFAULT, DDNET_ID, RABBIT_ID, parse_events
 
 class ProfileTests(unittest.TestCase):
     def setUp(self):
@@ -83,7 +83,7 @@ class ProfileTests(unittest.TestCase):
         m.switch(replace(self.game,rows={"hit":"其他","win":"胜利"}))
         self.assertEqual(m.mapping,{"win":"win"})
         m.switch(self.first,remove=self.game.id)
-        self.assertEqual(list(Mobile(self.path).profiles.all),[DEFAULT,DDNET_ID])
+        self.assertEqual(list(Mobile(self.path).profiles.all),[DEFAULT,DDNET_ID,RABBIT_ID])
         self.assertNotIn("game.example",m.profiles.path.read_text("utf8"))
         for text in ["","hit","hit 一\nhit 二","../a 一","hit 同名\nwin 同名"]:
             with self.assertRaises(ValueError):parse_events(text)

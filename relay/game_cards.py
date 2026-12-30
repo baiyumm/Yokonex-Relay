@@ -70,13 +70,19 @@ def game_card(ui,parent,title,subtitle,game,active,command):
             focus=str(self.tk.call("focus"))==str(self)
             ui.rounded(self,1,1,w-2,h-2,px(10),ui.SOFT if active or self.over else ui.CARD,
                        ui.BLUE if active or focus else ui.LINE)
-            color={"isaac":"#ba587f","ddnet":"#288584"}.get(game,ui.B)
+            color={"isaac":"#ba587f","ddnet":"#288584","rabbit":"#7561ba"}.get(game,ui.B)
             self.create_oval(px(11),px(12),px(43),px(44),fill=color,outline="")
             if game=="isaac":
                 for x in (21,33):
                     self.create_oval(px(x-3),px(22),px(x+3),px(28),fill="white",outline="")
                     self.create_line(px(x),px(28),px(x),px(35),fill="#bdeaff",width=px(2))
                 self.create_arc(px(23),px(31),px(31),px(38),start=0,extent=180,style="arc",outline="white")
+            elif game=="rabbit":
+                for x in (23,31):
+                    self.create_oval(px(x-3),px(15),px(x+3),px(29),fill="white",outline="")
+                self.create_oval(px(17),px(24),px(37),px(39),fill="white",outline="")
+                for x in (23,31):
+                    self.create_oval(px(x-1),px(30),px(x+1),px(33),fill=color,outline="")
             elif game=="ddnet":
                 for x in (24,35):
                     self.create_oval(px(x-5),px(19),px(x+5),px(32),fill="white",outline="")

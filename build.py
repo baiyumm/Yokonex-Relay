@@ -42,5 +42,6 @@ for n,v in (("mobile_runtime","22.22.0"),("mobile_sdk","3.6.7")):
     assert json.loads((vendor/n/"package.json").read_text("utf8"))["version"]==v
 for n in (".deps/bleak/__init__.py","mobile_lib/segno/__init__.py","mobile_runtime/bin/node.exe","mobile_sdk/index.js"):
     assert (vendor/n).is_file()
-pack("Yokonex-Relay-Local-2.13.0",relay())
+pack("Yokonex-Relay-Local-2.14.0-beta1",relay())
+pack("YokonexRelay",[(p,p.name) for p in sorted(Path("plugin/YokonexRelay").iterdir()) if p.suffix in (".csv",".ini",".png")])
 pack("yokonex_isaac",[(Path("plugin/yokonex_isaac")/n,n) for n in ("main.lua","metadata.xml")])

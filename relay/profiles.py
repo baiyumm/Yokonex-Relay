@@ -4,6 +4,8 @@ import json
 import re
 from cooldowns import rule
 import ddnet_events
+import rabbit_events
+RABBIT_ID = "e47658b24e2644e8979a37ae8f953d8e"
 from phone_events import EVENTS, Tail, default_log
 
 DEFAULT = "isaac"
@@ -58,14 +60,17 @@ class Profile:
 
     @property
     def events(self):
+        if self.source=="rabbit":return rabbit_events.EVENTS
         if self.source=="ddnet":return ddnet_events.EVENTS
         return EVENTS if self.source=="isaac" else self.rows
 
     def tail(self):
+        if self.source=="rabbit":return rabbit_events.RabbitTail()
         if self.source=="ddnet":return ddnet_events.DemoTail()
         return Tail() if self.source=="isaac" else LineTail(self.rows)
 
     def log(self, root, override):
+        if self.source=="rabbit":return override or rabbit_events.default_log()
         if self.source=="ddnet":return override or ddnet_events.directory()
         if self.source=="isaac":
             return override or default_log()
@@ -85,7 +90,7 @@ def validate(p, profiles):
         raise ValueError("已有同名指令集。")
     if p.code and not re.fullmatch(r"[\w.-]{1,128}",p.code):
         raise ValueError("请填写游戏唯一码，或留空。请勿填写连接码。")
-    if p.source not in ("isaac","lines","ddnet") or (p.id==DEFAULT and p.source!="isaac"):
+    if p.source not in ("isaac","lines","ddnet","rabbit") or (p.id==DEFAULT and p.source!="isaac"):
         raise ValueError("不支持该事件来源。")
     if not isinstance(p.rows,dict) or (p.source!="lines" and p.rows):
         raise ValueError("事件表无效。")
@@ -140,6 +145,11 @@ class Profiles:
             self.all[DDNET_ID]=Profile(DDNET_ID,"DDNet","com.baiyumao.ddnet","ddnet",{})
             self.bindings[DDNET_ID]={key:key for key in ddnet_events.EVENTS}
 
+        if not data.get("rabbit_seeded") and RABBIT_ID not in self.all and not any(
+                p.source=="rabbit" or p.name.casefold()=="rabbit and steel" for p in self.all.values()):
+            self.all[RABBIT_ID]=Profile(RABBIT_ID,"Rabbit and Steel","com.baiyumao.rabbitandsteel","rabbit",{})
+            self.bindings[RABBIT_ID]={key:key for key in rabbit_events.EVENTS}
+
     def for_game(self,game):
         return [p for p in self.all.values() if p.game==game]
 
@@ -174,7 +184,7 @@ class Profiles:
         profiles[p.id]=p
         last={g:k for g,k in self.last.items() if k in profiles and profiles[k].game==g}
         last[p.game]=p.id
-        data=dict(last=last,active=p.id,ddnet_seeded=True,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
+        data=dict(last=last,active=p.id,ddnet_seeded=True,rabbit_seeded=True,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),"utf8")
