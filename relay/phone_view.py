@@ -118,25 +118,46 @@ def build(app,page,ui):
     tools=b(right);tools.pack(side="bottom",fill="x",pady=px((10,0)))
     l(tools,"游戏工具",10,ui.INK,True).pack(side="left")
     clean=btn(tools,"清理调试日志",lambda:cleanup(app.root,note),width=112,height=29,sz=9)
-    def launch_rabbit():
+    def launch_rabbit(change=False):
         from tkinter import filedialog
         import subprocess
         from pathlib import Path
-        from rabbit_events import default_log
-        path=filedialog.askopenfilename(title="选择 Steam 安装目录中的 RabbitSteel.exe（请先退出游戏）",
+        from rabbit_events import valid_game,saved_game,save_game
+        config=m.base_path.with_name("rabbit-steel.path")
+        exe=None if change else saved_game(config)
+        if not change:
+            log=m.log
+            try:log.parent.mkdir(parents=True,exist_ok=True)
+            except OSError:
+                note("无法创建游戏日志目录，请检查写入权限。")
+                return
+            if exe is not None:
+                try:
+                    subprocess.Popen([str(exe),"-output",str(log)],cwd=exe.parent)
+                except OSError:
+                    note("原路径无法启动游戏，请重新选择 RabbitSteel.exe。")
+                else:
+                    note("已请求启动游戏。请确认 MODS 中已启用 YokonexRelay。")
+                    return
+        path=filedialog.askopenfilename(title="选择已安装中继 Mod 的 RabbitSteel.exe",
             filetypes=[("Rabbit and Steel","RabbitSteel.exe")],parent=app.root)
         if not path:return
         exe=Path(path)
-        if exe.name.lower()!="rabbitsteel.exe" or not (exe.parent/"Mods"/"YokonexRelay"/"SheetList.csv").is_file():
+        if not valid_game(exe):
             note("请选择已安装 YokonexRelay 的 RabbitSteel.exe。")
             return
-        try:
-            log=default_log()
-            log.parent.mkdir(exist_ok=True)
-            subprocess.Popen([str(exe),"-output",str(log)],cwd=exe.parent)
-            note("已请求启动游戏。请确认 MODS 中已启用 YokonexRelay。")
-        except OSError:note("启动失败，请检查安装目录和日志权限。")
-    launch=btn(tools,"启动游戏",launch_rabbit,width=95,height=29,sz=9)
+        if not change:
+            try:subprocess.Popen([str(exe),"-output",str(log)],cwd=exe.parent)
+            except OSError:
+                note("启动失败，请检查游戏路径与访问权限。")
+                return
+        try:save_game(config,exe)
+        except OSError:
+            note("路径保存失败，请检查配置目录权限。" if change else "已请求启动，但无法记住游戏路径。")
+            return
+        note("游戏路径已更新，下次启动时使用。" if change else "已请求启动游戏并记住路径。")
+    launch=btn(tools,"启动游戏",launch_rabbit,width=88,height=29,sz=9)
+    relocate=btn(tools,"更改路径",lambda:launch_rabbit(True),width=80,height=29,sz=9)
     guide=None
     def set_mode(mode):
         m.ddnet_mode(mode)
@@ -230,6 +251,7 @@ def build(app,page,ui):
         show_cards()
         clean.pack_forget()
         launch.pack_forget()
+        relocate.pack_forget()
         sync_picker()
         count.config(text=f"已绑定 {len(m.mapping)} / {len(keys)}")
         custom=m.profile.source=="lines"
@@ -239,6 +261,7 @@ def build(app,page,ui):
             clean.pack(side="right",padx=px(6))
         elif m.profile.source=="rabbit":
             launch.pack(side="right",padx=px(6))
+            relocate.pack(side="right")
             hint.config(text="单人 1P · 中继水晶占 1 格，全伤害 +20%")
         items.delete(0,"end")
         for j,k in enumerate(keys):

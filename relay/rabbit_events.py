@@ -15,6 +15,26 @@ EVENTS = {
 def default_log():
     return Path(os.environ["LOCALAPPDATA"])/"RabbitSteel"/"YokonexRelay.log"
 
+def valid_game(exe):
+    return (exe.is_absolute() and exe.name.lower()=="rabbitsteel.exe"
+            and exe.is_file() and (exe.parent/"Mods"/"YokonexRelay"/"SheetList.csv").is_file())
+
+
+def saved_game(config):
+    try:
+        exe=Path(config.read_text(encoding="utf8"))
+        return exe if valid_game(exe) else None
+    except (OSError,ValueError):
+        return None
+
+
+def save_game(config,exe):
+    config.parent.mkdir(parents=True,exist_ok=True)
+    temp=config.with_suffix(".tmp")
+    temp.write_text(str(exe),encoding="utf8")
+    temp.replace(config)
+
+
 GEMS = {b"it_"+name for name in (b"sapphire_violin",b"emerald_chestplate",
         b"amethyst_bracelet",b"topaz_charm",b"ruby_circlet")}
 DEBUG = re.compile(rb"tset_debug\s+(\w+)\s+([\w.-]+)\s+time (\d{1,16})\r?")

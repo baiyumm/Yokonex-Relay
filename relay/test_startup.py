@@ -114,6 +114,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(len(app.mobile.labels),9)
         self.assertEqual(pick.get(),"Rabbit and Steel")
         self.assertEqual(app.mobile.profile.code,"com.baiyumao.rabbitandsteel")
+        self.check_rabbit_launch(app.mobile,lambda text:press(page,text))
         def guide():
             press(page,"接入方式")
             win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
@@ -188,3 +189,49 @@ class StartupTests(unittest.TestCase):
         press(win,"完成")
         self.assertTrue(app.mobile.realtime)
         self.assertFalse(app.mobile.preview or app.mobile.linked)
+
+
+    def check_rabbit_launch(self,mobile,press):
+        from rabbit_events import saved_game
+        base=mobile.base_path.parent
+        config=base/"rabbit-steel.path"
+        def install(name):
+            folder=base/name
+            mod=folder/"Mods"/"YokonexRelay"
+            mod.mkdir(parents=True)
+            (mod/"SheetList.csv").touch()
+            exe=folder/"RabbitSteel.exe"
+            exe.touch()
+            return exe
+        first=install("兔铁 1")
+        second=install("兔铁 2")
+        with patch("tkinter.filedialog.askopenfilename") as choose,patch("subprocess.Popen") as launch:
+            choose.return_value=str(first)
+            press("启动游戏")
+            launch.assert_called_once_with([str(first),"-output",str(mobile.log)],cwd=first.parent)
+            self.assertEqual(saved_game(config),first)
+            press("启动游戏")
+            self.assertEqual(launch.call_count,2)
+            choose.assert_called_once()
+            choose.return_value=""
+            press("更改路径")
+            self.assertEqual(saved_game(config),first)
+            first.unlink()
+            press("启动游戏")
+            self.assertEqual(launch.call_count,2)
+            choose.return_value=str(second)
+            press("启动游戏")
+            self.assertEqual(saved_game(config),second)
+            launch.side_effect=[OSError("not executable"),None]
+            first.touch()
+            choose.return_value=str(first)
+            press("启动游戏")
+            self.assertEqual(saved_game(config),first)
+            self.assertEqual(launch.call_count,5)
+            (first.parent/"Mods"/"YokonexRelay"/"SheetList.csv").unlink()
+            press("启动游戏")
+            self.assertEqual(launch.call_count,5)
+            choose.return_value=str(second)
+            press("更改路径")
+            self.assertEqual(saved_game(config),second)
+            self.assertEqual(launch.call_count,5)
