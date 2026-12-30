@@ -87,7 +87,7 @@ def build(app,page,ui):
             if m.profile.source=="ddnet":
                 mode=messagebox.askyesnocancel("DDNet · 选择接入方式",
                     "「是」实时模式（实验）\n先点离线预览，再在进服前按 F1 输入 dbg_lognetwork，进服后观察联动记录。结束后再输入一次关闭记录。\n\n"
-                    "注意：DDNet 会在 dumps 文件夹持续保存收发记录，可能含聊天、登录信息等。请勿分享，避免在记录期间输入密码。中继中心只读新接收文件中的地图和快照。关闭联动不会关闭游戏记录。\n\n"
+                    "注意：DDNet 会在 dumps 文件夹持续保存收发记录，可能含聊天、登录信息等。请勿分享，避免在记录期间输入密码。中继中心只读取正在写入的接收日志中的地图和快照。关闭联动不会关闭游戏记录。\n\n"
                     "「否」自动录像模式\n游戏中按 F1 输入 cl_auto_demo_record 1，重新进图。事件可能延迟或成批出现。两种模式识别传送门都需要自动录像。\n\n"
                     "切换会停止预览并清空队列。取消保留当前模式。",parent=app.root,default="cancel")
                 if mode is not None and mode!=m.realtime:
@@ -258,7 +258,9 @@ def build(app,page,ui):
             msg+="。自动录像会延迟或集中触发，可能在解冻后才发送"
         if messagebox.askokcancel("确认向手机发送？",f"「{m.profile.name}」"+msg+"。手机可能立即执行设备动作。请核对 App 配置，关闭重复联动。电脑急停不能撤回已发送的消息。",default="cancel",parent=app.root) and proc is m.proc and m.online:
             if single:note(m.labels[key]+" · "+m.send(key))
-            elif m.start(True):note("联动已开启，持续转发新增事件，跳过历史日志。")
+            elif m.start(True):
+                note("联动已开启，持续转发新增事件，跳过历史日志。")
+                if m.realtime:note(m.tail.status)
     btn(edit,"填入空缺建议 ID",lambda:save(all_ids=True),width=145,sz=9).pack(side="left")
     btn(edit,"单次发送",lambda:allow(True),width=98).pack(side="right")
     prev=btn(controls,"离线预览",preview,width=110);prev.pack(side="left")
@@ -300,7 +302,8 @@ def build(app,page,ui):
             timers.yview(offset)
         elif timers.winfo_manager():timers.pack_forget()
         status.config(text="IM 在线" if m.online else "连接中…" if m.proc else "未登录",fg=ui.GREEN if m.online else ui.SUB)
-        badge.config(text="联动中" if m.linked else "联动已关闭",fg=ui.RED if m.linked else ui.SUB)
+        waiting=m.realtime and m.preview and not m.tail.status.startswith("DDNet 实时读取中") and not m.tail.status.startswith("实时读取中")
+        badge.config(text=("联动中 · 等待游戏数据" if m.linked else "预览 · 等待游戏数据") if waiting else ("联动中" if m.linked else "联动已关闭"),fg=ui.RED if m.linked else ui.SUB)
         prev.config(text="停止预览" if m.preview and not m.linked else "仅预览" if m.linked else "离线预览")
         live.config(text="关闭联动" if m.linked else "开始联动",bg=ui.RED if m.linked else ui.BLUE)
     refresh()

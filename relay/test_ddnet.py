@@ -157,6 +157,32 @@ class DDNetTests(unittest.TestCase):
             with p.open("ab") as f:f.write(record(160,190))
             self.assertEqual(t.poll(folder),[("frozen",t.session)])
 
+    def test_reconnect_after_preview_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            m = Mobile(root/"phone.json",root/"demos"/"auto")
+            m.switch(Profile("a"*32,"DDNet","","ddnet",{}))
+            m.fill_missing()
+            m.ddnet_mode(True)
+            m.log.mkdir()
+            m.start()
+            path = m.log/"network_recv_play.txt"
+            path.write_bytes(record(10,180))
+            self.assertEqual(len(list(m.events())),2)
+            m.preview=False
+            with path.open("ab") as f:f.write(record(160,300))
+            sent=[]
+            m.write=sent.append
+            m.online=True
+            m.start(True)
+            self.assertEqual(list(m.events()),[])
+            with path.open("ab") as f:f.write(record(170,300))
+            self.assertEqual(list(m.events()),[])
+            self.assertEqual(m.tail.tick,170)
+            with path.open("ab") as f:f.write(record(310,420))
+            list(m.events())
+            self.assertEqual([s["cmd"] for s in sent],["frozen"])
+
     def test_profile(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

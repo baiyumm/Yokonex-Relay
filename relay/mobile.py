@@ -244,7 +244,14 @@ class Mobile:
         self.stop()
         if self.realtime:
             from ddnet_live import LiveTail
-            if not self.preview:self.tail=LiveTail()
+            if not self.preview or not self.tail.path:
+                self.tail=LiveTail()
+            else:
+                # Re-arm at the current file boundary even during catch-up.
+                try:
+                    with self.tail.path.open("rb") as f:
+                        self.tail.baseline=f.seek(0,2)
+                except OSError:self.tail=LiveTail()
         else:self.tail=self.profile.tail()
         self.tail.poll(self.log)
         self.preview=True

@@ -1,4 +1,4 @@
-"""Opt-in local DDNet receive log reader. New files only, no network access."""
+"""Opt-in local DDNet receive log reader. Growing files only, no network access."""
 import time
 import struct
 import uuid
@@ -40,7 +40,9 @@ class LiveTail:
         self.path = None
         self.offset = 0
         self.reset()
-        self.status = "等待新接收日志，请在进服前开启记录"
+        self.baseline = 0
+        self.candidate = None
+        self.status = "等待实时日志写入，请确认游戏已开启记录并进服"
 
     def reset(self):
         self.session = uuid.uuid4().hex
@@ -120,26 +122,44 @@ class LiveTail:
             if self.last_frame is not None and time.monotonic()-self.last_frame>3:
                 self.last_frame = None
                 self.session = uuid.uuid4().hex
-                self.status = "实时快照暂停，等待游戏数据"
+                self.status = "实时数据已暂停，请检查游戏记录和连接"
             files = set(folder.glob("network_recv_*.txt"))
             if self.known is None:
                 self.known = files
+                self.candidate = max(files,default=None,key=lambda p:p.stat().st_ctime)
+                if self.candidate:
+                    with self.candidate.open("rb") as f:
+                        self.baseline = f.seek(0,2)
                 return []
             new = files-self.known
             self.known = files
-            if new or self.path not in files:
-                if self.path or new:self.reset()
-                self.path = max(new,default=None,key=lambda p:p.stat().st_ctime)
+            if new:
+                self.candidate = None
+                self.baseline = 0
+                self.path = max(new,key=lambda p:p.stat().st_ctime)
                 self.offset = 0
-            if not self.path:return []
-            with self.path.open("rb") as f:
-                f.seek(self.offset)
-                buf = f.read(524288)
-            if len(buf)==524288:
+                self.reset()
+            elif self.candidate and self.candidate in files:
+                # Only rebuild from a log that is still being written. Never
+                # enqueue events from the prefix that predates this listener.
+                with self.candidate.open("rb") as f:
+                    if f.seek(0,2)<=self.baseline:return []
+                self.path,self.candidate = self.candidate,None
+                self.reset()
+            elif self.path and self.path not in files:
                 self.path = None
                 self.reset()
-                self.status = "日志积压，请重新开启记录并进服"
-                return []
+                self.status = "实时日志已关闭，请重新开启记录并进服"
+            if not self.path:return []
+            with self.path.open("rb") as f:
+                size = f.seek(0,2)
+                if size-self.offset>=524288 and self.offset>=self.baseline:
+                    self.path = None
+                    self.reset()
+                    self.status = "日志积压，请重新开启记录并进服"
+                    return []
+                f.seek(self.offset)
+                buf = f.read(32768 if self.offset<self.baseline else 524288)
             pos = 0
             events = []
             while pos+8<=len(buf):
@@ -154,9 +174,12 @@ class LiveTail:
                             found = self.process(msg)
                         except (ValueError,IndexError):
                             continue
-                        events.extend((key,self.session) for key in found)
+                        if self.offset+pos-8>=self.baseline:
+                            events.extend((key,self.session) for key in found)
                 pos += size
             self.offset += pos
+            if self.offset<self.baseline:
+                self.status = "正在恢复实时快照，跳过历史事件"
             if buf and self.map_crc is not None:self.load_map(folder)
             return events
         except (ValueError,OSError,struct.error,zlib.error):
