@@ -20,6 +20,6 @@ def pack(name,items):
 root='Yokonex-Relay-Public-Preview/'
 files=Path('runtime-files.txt').read_text(encoding='utf8').splitlines()
 files.extend(n for n in tracked if '/' not in n and not n.startswith('.'))
-pack('Yokonex-Relay-Public-2.6.3-preview.1',[(n,root+n) for n in files])
+pack('Yokonex-Relay-Public-2.6.3-preview.2',[(n,root+n) for n in files])
 pack('Isaac-Public-Plugin-1.2.0',[(n,n[7:]) for n in tracked if n.startswith('plugin/')])
 pack('Public-Static-Guide-preview.1',[(n,n) for n in tracked if n.startswith('deploy/')])

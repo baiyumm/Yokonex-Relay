@@ -152,7 +152,7 @@ class App:
         self.revision=-1
         self.items=[]
         self.graph_key=None
-        root.title("Yokonex Relay   ·   设备中继中心  2.6.3")
+        root.title("Yokonex Relay   ·   设备中继中心  2.6.3-preview.2")
         root.geometry(size(min(1050,int((root.winfo_screenwidth()-36)/scale)),min(758,int((root.winfo_screenheight()-94)/scale))))
         root.minsize(px(942),px(685))
         root.configure(bg=BG)
