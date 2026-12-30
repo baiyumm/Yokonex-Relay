@@ -12,15 +12,6 @@ EVENTS = {
     "primary": "使用主技能", "secondary": "使用次技能", "special": "使用特殊技能",
     "defensive": "使用防御技能", "gem_break": "宝石战利品次数耗尽",
 }
-GUIDE = (
-    "把 YokonexRelay 文件夹放到游戏 Mods 目录。游戏设置 → MODS 中启用并应用。"
-    "中继水晶占一个战利品格，持有时全伤害 +20%。\n\n"
-    "退出游戏后点击「启动游戏」，选择 RabbitSteel.exe。也可以在 Steam 启动选项填写下方参数。"
-    "用普通方式启动不会生成联动日志。\n\n"
-    "开启离线预览后进入单人战斗。当前只监听 1P。格挡和宝石耗尽为实验识别。"
-    "日志可能含其他游戏信息，请勿分享。\n\n"
-)
-
 def default_log():
     return Path(os.environ["LOCALAPPDATA"])/"RabbitSteel"/"YokonexRelay.log"
 

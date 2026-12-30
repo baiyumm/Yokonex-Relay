@@ -114,9 +114,26 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(len(app.mobile.labels),9)
         self.assertEqual(pick.get(),"Rabbit and Steel")
         self.assertEqual(app.mobile.profile.code,"com.baiyumao.rabbitandsteel")
-        with patch("phone_view.messagebox.showinfo") as info:
+        def guide():
             press(page,"接入方式")
-            info.assert_called_once()
+            win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
+            self.assertIsNone(root.grab_current())
+            press(page,"接入方式")
+            self.assertEqual(sum(isinstance(c,tk.Toplevel) for c in root.winfo_children()),1)
+            press(win,"事件对照")
+            root.update_idletasks()
+            labels=[c.cget("text") for c in walk(win) if type(c) is tk.Label]
+            for key in app.mobile.labels:
+                self.assertIn(app.mobile.profile.suggestion(key),labels)
+            press(win,"排查问题")
+            root.update_idletasks()
+            return win
+        win=guide()
+        press(win,"快速接入")
+        with patch.object(tk.Toplevel,"clipboard_clear"),patch.object(tk.Toplevel,"clipboard_append") as copy:
+            press(win,"复制启动参数")
+            copy.assert_called_once_with(f'-output "{app.mobile.log}"')
+        press(win,"完成")
         press(page,"＋ 添加游戏")
         win=next(c for c in root.winfo_children() if isinstance(c,tk.Toplevel))
         name,code=[c for c in walk(win) if type(c) is tk.Entry]
@@ -125,6 +142,7 @@ class StartupTests(unittest.TestCase):
         press(win,"保存并切换")
         self.assertEqual(pick.get(),"测试游戏")
         self.assertEqual(app.mobile.profile.code,"demo.game")
+        press(guide(),"完成")
         press(page,"填入空缺建议 ID")
         self.assertEqual(app.mobile.mapping,{"hit":"hit","win":"win"})
         press(page,"设置冷却")
@@ -139,6 +157,7 @@ class StartupTests(unittest.TestCase):
         press(page,"以撒 · 忏悔+")
         root.update_idletasks()
         self.assertEqual(len(app.mobile.labels),14)
+        press(guide(),"完成")
         self.assertEqual(app.mobile.mapping,{})
 
         press(page,"DDNet")
@@ -156,7 +175,16 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(pick.get(),"DDNet 备用")
         self.assertEqual(len(app.mobile.labels),10)
         self.assertEqual(list(app.mobile.labels.values())[:3],["被锤击","进入传送门","变成黑蛋"])
-        with patch("phone_view.messagebox.askyesnocancel",return_value=True):
-            press(page,"接入方式")
+        win=guide()
+        press(win,"实时记录")
+        self.assertFalse(app.mobile.realtime)
+        press(win,"切到实时记录")
+        press(win,"自动录像")
+        self.assertTrue(app.mobile.realtime)
+        press(win,"切到自动录像")
+        self.assertFalse(app.mobile.realtime)
+        press(win,"实时记录")
+        press(win,"切到实时记录")
+        press(win,"完成")
         self.assertTrue(app.mobile.realtime)
         self.assertFalse(app.mobile.preview or app.mobile.linked)

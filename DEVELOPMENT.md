@@ -23,7 +23,7 @@ python -B -m unittest discover -s relay
 .\vendor\mobile_runtime\bin\node.exe relay\test_phone.mjs
 ~~~
 
-本地版使用 main 和 local-vX.Y.Z。更新时先测试、检查 git diff 和暂存文件，提交源码后创建版本标签。将两个 ZIP 上传到对应 Release，并核对 SHA-256。不要提交运行环境、用户配置、证书、日志或 IM 凭据。公网开发线用独立分支和发布标签，不覆盖本地版。
+本地版使用 main 和 local-vX.Y.Z。更新时先测试、检查 git diff 和暂存文件，提交源码后创建版本标签。将主程序、以撒插件、Rabbit and Steel 插件三个 ZIP 上传到对应 Release，并核对 SHA-256。不要提交运行环境、用户配置、证书、日志或 IM 凭据。公网开发线用独立分支和发布标签，不覆盖本地版。
 
 本地版仅提供扫码和连接码登录，不启动手机网页服务。回归测试使用模拟消息和独立日志，不给设备发指令。
 

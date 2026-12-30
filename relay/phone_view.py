@@ -1,4 +1,5 @@
-import time,tkinter as tk,os,sys
+import time,tkinter as tk,sys
+from access_guide import show_guide
 from tkinter import ttk
 from profile_view import editor
 from game_cards import game_card,cleanup
@@ -136,31 +137,19 @@ def build(app,page,ui):
             note("已请求启动游戏。请确认 MODS 中已启用 YokonexRelay。")
         except OSError:note("启动失败，请检查安装目录和日志权限。")
     launch=btn(tools,"启动游戏",launch_rabbit,width=95,height=29,sz=9)
+    guide=None
+    def set_mode(mode):
+        m.ddnet_mode(mode)
+        update_ddnet_hint()
+        note("已切换接入方式，请重新开启预览。")
     def reference():
-        try:
-            if m.profile.source=="ddnet":
-                mode=messagebox.askyesnocancel("DDNet · 选择接入方式",
-                    "「是」实时模式（实验）\n先点离线预览，再在进服前按 F1 输入 dbg_lognetwork，进服后观察联动记录。结束后再输入一次关闭记录。\n\n"
-                    "注意：DDNet 会在 dumps 文件夹持续保存收发记录，可能含聊天、登录信息等。请勿分享，避免在记录期间输入密码。中继中心只读取正在写入的接收日志中的地图、死亡通知和快照。关闭联动不会关闭游戏记录。\n\n"
-                    "「否」自动录像模式\n游戏中按 F1 输入 cl_auto_demo_record 1，重新进图。事件可能延迟或成批出现。实时模式优先读本机地图缓存，缺失时再从录像读取传送层。\n\n"
-                    "切换会停止预览并清空队列。取消保留当前模式。",parent=app.root,default="cancel")
-                if mode is not None and mode!=m.realtime:
-                    m.ddnet_mode(mode)
-                    update_ddnet_hint()
-                    note("已切换接入方式，请重新开启预览。")
-            elif m.profile.source=="rabbit":
-                import rabbit_events
-                messagebox.showinfo("Rabbit and Steel · 测试版",rabbit_events.GUIDE+f'-output "{rabbit_events.default_log()}"',parent=app.root)
-            elif m.profile.source=="isaac":
-                os.startfile(BASE/"以撒事件表.csv")
-            else:
-                m.log.parent.mkdir(parents=True,exist_ok=True)
-                app.root.clipboard_clear()
-                app.root.clipboard_append(str(m.log))
-                note("已复制日志路径。插件每行写入一个事件 ID。")
-        except (OSError,tk.TclError):
-            note("无法打开事件表或复制路径。")
-    ref=btn(tools,"打开事件表",reference,width=105,height=28,sz=9)
+        nonlocal guide
+        if guide is not None and guide.winfo_exists():
+            guide.deiconify()
+            guide.lift()
+            return
+        guide=show_guide(app.root,ui,m,set_mode,app.emergency)
+    ref=btn(tools,"接入方式",reference,ui.BLUE,width=105,height=29,sz=9)
     ref.pack(side="right")
     row=b(right);row.pack(fill="x",pady=px((8,0)))
     btn(row,"新建",lambda:editor(app,ui,apply,True),ui.BLUE,width=58,height=30,sz=9).pack(side="right")
@@ -219,6 +208,7 @@ def build(app,page,ui):
         except (ValueError,OSError) as exc:
             messagebox.showwarning("无法切换指令集",str(exc),parent=parent)
             return False
+        if guide is not None and guide.winfo_exists():guide.destroy()
         hide()
         entry.delete(0,"end")
         logs.delete(0,"end")
@@ -233,7 +223,6 @@ def build(app,page,ui):
     def selected(evt=None):
         cmd.delete(0,"end");cmd.insert(0,m.mapping.get(keys[index()],""))
     def update_ddnet_hint():
-        ref.config(text="接入方式")
         mode="实时记录（实验）" if m.realtime else "自动录像（有延迟）"
         hint.config(text=mode+" · 普通冻结每 3 秒，深冻只报一次")
     def fill(i):
@@ -244,15 +233,13 @@ def build(app,page,ui):
         sync_picker()
         count.config(text=f"已绑定 {len(m.mapping)} / {len(keys)}")
         custom=m.profile.source=="lines"
-        ref.config(text="复制日志路径" if custom else "打开事件表")
         hint.config(text="事件 ID → App 指令 ID 或序号（如 #0）" if custom else "填 App 指令 ID，或用 #0、#1 表示指令序号。")
         if m.profile.source=="ddnet":
             update_ddnet_hint()
             clean.pack(side="right",padx=px(6))
         elif m.profile.source=="rabbit":
             launch.pack(side="right",padx=px(6))
-            ref.config(text="接入方式")
-            hint.config(text="测试版 · 单人 1P · 中继水晶占 1 格，全伤害 +20%")
+            hint.config(text="单人 1P · 中继水晶占 1 格，全伤害 +20%")
         items.delete(0,"end")
         for j,k in enumerate(keys):
             name=m.labels[k]+("  ("+k+")" if custom else "")
