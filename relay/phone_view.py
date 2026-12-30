@@ -2,7 +2,7 @@ import time,tkinter as tk,os,sys
 from tkinter import ttk
 from profile_view import editor
 from game_cards import game_card,cleanup
-from tkinter import messagebox,simpledialog
+from tkinter import messagebox
 from mobile import BASE,Mobile,credentials
 
 def build(app,page,ui):
@@ -19,10 +19,13 @@ def build(app,page,ui):
     a,left=ui.panel(area,16);a.grid(row=0,column=0,sticky="news",padx=px((0,6)))
     c,right=ui.panel(area,16);c.grid(row=0,column=1,sticky="news",padx=px((6,0)))
     l(left,"役次元 App",13,ui.INK,True).pack(anchor="w")
-    l(left,"用役次元「扫码连接」扫码，或在下方粘贴连接码。",9,ui.SUB).pack(anchor="w",pady=px(6))
-    entry=tk.Entry(left,show="●",bg=ui.BG,fg=ui.INK,font=(ui.F,11),bd=0)
+    login_area=b(left);login_area.pack(fill="x")
+    normal=b(login_area);normal.pack(fill="x")
+    confirm=b(login_area)
+    l(normal,"用役次元「扫码连接」扫码，或在下方粘贴连接码。",9,ui.SUB).pack(anchor="w",pady=px(6))
+    entry=tk.Entry(normal,show="●",bg=ui.BG,fg=ui.INK,font=(ui.F,11),bd=0)
     entry.pack(fill="x",ipady=px(7))
-    bar=b(left);bar.pack(fill="x",pady=px(8))
+    bar=b(normal);bar.pack(fill="x",pady=px(8))
     controls=b(left);controls.pack(side="bottom",fill="x",pady=px((10,0)))
     l(left,"联动记录",11,ui.INK,True).pack(anchor="w",pady=px(6))
     queue_title=l(left,"等待发送 0 条",9,ui.BLUE,True)
@@ -34,8 +37,25 @@ def build(app,page,ui):
         logs.insert(0,time.strftime("%H:%M:%S")+"   "+s)
         if logs.size()>80:logs.delete(80,"end")
     qrbox=None
+    def cancel_scan():
+        confirm.pack_forget()
+        code.delete(0,"end")
+        normal.pack(fill="x")
+        entry.focus_set()
+    def begin_scan():
+        if m.proc:
+            note("请先断开当前登录。")
+            return
+        normal.pack_forget()
+        prompt.config(text="请确认游戏唯一码 · "+m.profile.name)
+        code.delete(0,"end")
+        code.insert(0,m.profile.code)
+        confirm.pack(fill="x")
+        code.focus_set()
+        code.selection_range(0,"end")
     def hide():
         nonlocal qrbox
+        if confirm.winfo_manager():cancel_scan()
         if qrbox:qrbox.destroy();qrbox=None
     def disconnect():
         hide();m.close();entry.delete(0,"end");note("手机联动已断开。")
@@ -64,21 +84,28 @@ def build(app,page,ui):
     def login(scan=False):
         if m.proc:note("请先断开当前登录。");return
         try:
-            value=entry.get()
-            if scan:
-                value=simpledialog.askstring(m.profile.name+" · 扫码登录","请确认手机添加游戏时填写的游戏唯一码。\n若与你创建时不同，请改为实际值。无需填写连接码。",initialvalue=m.profile.code,parent=app.root)
-                if value is None:return
-            auth=credentials(value,scan)
+            if scan and not confirm.winfo_manager():return
+            auth=credentials(code.get() if scan else entry.get(),scan)
+            if scan:cancel_scan()
             entry.delete(0,"end")
             m.connect(auth)
             note("正在申请扫码连接…" if scan else "正在通过役次元登录腾讯 IM…")
         except ValueError as exc:
             note(str(exc))
-            if scan:messagebox.showwarning("请检查游戏唯一码",str(exc),parent=app.root)
+            if scan:code.focus_set()
         except OSError:m.close();note("无法启动手机组件，请完整解压软件。")
     btn(bar,"连接码登录",login,ui.BLUE,width=111).pack(side="left")
-    btn(bar,"生成二维码",lambda:login(True),width=108).pack(side="left",padx=px(7))
+    btn(bar,"生成二维码",begin_scan,width=108).pack(side="left",padx=px(7))
     btn(bar,"断开",disconnect,ui.PALE,ui.RED,68).pack(side="right")
+    prompt=l(confirm,"",9,ui.SUB)
+    prompt.pack(anchor="w",pady=px(6))
+    code=tk.Entry(confirm,bg=ui.BG,fg=ui.INK,font=(ui.F,11),bd=0)
+    code.pack(fill="x",ipady=px(7))
+    code.bind("<Return>",lambda e:login(True))
+    code.bind("<Escape>",lambda e:cancel_scan())
+    actions=b(confirm);actions.pack(fill="x",pady=px(8))
+    btn(actions,"确认生成",lambda:login(True),ui.BLUE,width=111).pack(side="left")
+    btn(actions,"取消扫码",cancel_scan,width=108).pack(side="right")
     title=b(right);title.pack(fill="x")
     l(title,"联动游戏",12,ui.INK,True).pack(side="left")
     count=l(title,"",9,ui.SUB)

@@ -155,7 +155,7 @@ class App:
         self.revision=-1
         self.items=[]
         self.graph_key=None
-        root.title("Yokonex Relay   ·   设备中继中心  2.14.0-beta1 本地版")
+        root.title("Yokonex Relay   ·   设备中继中心  2.14.0-beta2 本地版")
         root.geometry(size(min(1050,int((root.winfo_screenwidth()-36)/scale)),min(758,int((root.winfo_screenheight()-94)/scale))))
         root.minsize(px(942),px(685))
         root.configure(bg=BG)
@@ -492,11 +492,21 @@ class App:
     def check_link(self):
         if self.wake and self.wake():
             self.root.deiconify()
-            self.root.lift()
-            self.root.focus_force()
-            if self.wake.phone:self.page(4)
-            elif self.wake.radio:self.page(3)
-            elif self.wake.connect:self.page(2)
+            try:
+                grab=self.root.grab_current()
+            except (KeyError,tk.TclError):
+                grab=None
+            window=grab.winfo_toplevel() if grab else self.root
+            if window is not self.root:window.deiconify()
+            window.lift()
+            try:
+                (window.focus_lastfor() or window).focus_force()
+            except (KeyError,tk.TclError):
+                window.focus_force()
+            if window is self.root:
+                if self.wake.phone:self.page(4)
+                elif self.wake.radio:self.page(3)
+                elif self.wake.connect:self.page(2)
         if not self.link_results.empty():
             result,notice,idle=self.link_results.get_nowait()
             self.radio.link_until=time.monotonic()+8 if self.link_active and result.count==4 and idle else 0
