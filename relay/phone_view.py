@@ -24,6 +24,9 @@ def build(app,page,ui):
     bar=b(left);bar.pack(fill="x",pady=px(8))
     controls=b(left);controls.pack(side="bottom",fill="x",pady=px((10,0)))
     l(left,"联动记录",11,ui.INK,True).pack(anchor="w",pady=px(6))
+    queue_title=l(left,"等待发送 0 条",9,ui.BLUE,True)
+    queue_title.pack(side="bottom",anchor="w")
+    timers=tk.Listbox(left,bg=ui.BG,fg=ui.INK,bd=0,highlightthickness=0,height=3,font=(ui.F,9))
     logs=tk.Listbox(left,bg=ui.CARD,fg=ui.SUB,bd=0,highlightthickness=0,height=3,font=(ui.F,9))
     logs.pack(fill="both",expand=True)
     def note(s):
@@ -117,8 +120,8 @@ def build(app,page,ui):
         if cmd.get().strip()!=m.mapping.get(keys[index()],""):
             if not messagebox.askokcancel("尚未保存","当前指令 ID 尚未保存，放弃这次输入吗？",parent=parent,default="cancel"):
                 return False
-        if profile.id==m.profile.id and any(profile.events.get(k)!=m.labels[k] for k in m.mapping):
-            if not messagebox.askokcancel("确认修改事件","删除或改名的事件会解除原绑定。继续吗？",parent=parent,default="cancel"):
+        if profile.id==m.profile.id and any(profile.events.get(k)!=m.labels[k] for k in m.mapping.keys() | m.cool.rules.keys()):
+            if not messagebox.askokcancel("确认修改事件","删除或改名的事件会清除绑定和冷却。继续吗？",parent=parent,default="cancel"):
                 return False
         if m.proc or m.linked or m.preview or entry.get():
             if not messagebox.askokcancel("切换指令集",f"切换到「{profile.name}」会停止预览和联动，断开当前 IM。切换后需要重新登录。",parent=parent,default="cancel"):
@@ -151,7 +154,9 @@ def build(app,page,ui):
         items.delete(0,"end")
         for j,k in enumerate(keys):
             name=m.labels[k]+("  ("+k+")" if custom else "")
-            items.insert("end",f" {j+1:02}    {name}    ·    "+m.mapping.get(k,"未绑定"))
+            seconds,names=m.cool.rules.get(k,(0,[]))
+            timing=f"  ·  {seconds} 秒 / {', '.join(names) or '独立'}" if seconds or names else ""
+            items.insert("end",f" {j+1:02}   {name}{timing}   ·   "+m.mapping.get(k,"未绑定"))
         items.selection_set(i);items.see(i);selected()
     items.bind("<<ListboxSelect>>",selected)
     fill(0)
@@ -166,20 +171,72 @@ def build(app,page,ui):
         except OSError:note("无法写入本机配置。")
     btn(line,"保存",save,ui.BLUE,width=63).pack(side="left",padx=px(5))
     btn(line,"清除",lambda:save(True),width=61).pack(side="left")
+    def cooldown():
+        i=index()
+        key=keys[i]
+        seconds,names=m.cool.rules.get(key,(0,[]))
+        win=tk.Toplevel(app.root)
+        win.title("指令冷却")
+        win.bind("<Escape>",lambda evt:app.emergency())
+        win.transient(app.root)
+        win.configure(bg=ui.CARD)
+        win.resizable(False,False)
+        body=b(win)
+        body.pack(padx=px(22),pady=px(18))
+        l(body,m.labels[key],12,ui.INK,True).pack(anchor="w")
+        def field(title,value):
+            l(body,title,10,ui.INK,True).pack(anchor="w",pady=px((12,5)))
+            box=tk.Entry(body,bg=ui.BG,fg=ui.INK,font=(ui.F,10),width=42,bd=0)
+            box.pack(fill="x",ipady=px(6))
+            box.insert(0,value)
+            return box
+        duration=field("冷却时间（秒）",f"{seconds:.3f}".rstrip("0").rstrip("."))
+        groups=field("冷却组（多个组用逗号分隔）",", ".join(names))
+        l(body,"例如 A, B。等两组都空闲才发送，发送后两组同时计时。组名留空只限制本条。设为 0 秒并清空组名可取消冷却。",
+          9,ui.SUB,wraplength=px(375),justify="left").pack(anchor="w",pady=px(9))
+        known=sorted({g for _,gs in m.cool.rules.values() for g in gs})
+        if known:
+            choices=ttk.Combobox(body,values=known,state="readonly",font=(ui.F,10))
+            choices.set("选择已有组，追加到上方")
+            choices.pack(fill="x",pady=px((0,8)))
+            def append_group(evt):
+                groups.insert("end",(", " if groups.get().strip() else "")+choices.get())
+                choices.set("选择已有组，追加到上方")
+            choices.bind("<<ComboboxSelected>>",append_group)
+        l(body,"保存会关闭联动并清空等待队列。",9,ui.RED).pack(anchor="w",pady=px((0,10)))
+        bar=b(body);bar.pack(fill="x")
+        def commit():
+            try:m.set_cooldown(key,duration.get(),groups.get())
+            except (ValueError,OSError) as exc:
+                messagebox.showwarning("无法保存冷却",str(exc),parent=win)
+                return
+            draft=cmd.get()
+            fill(i)
+            cmd.delete(0,"end");cmd.insert(0,draft)
+            note(m.labels[key]+" · 冷却已保存，自动联动已关闭。")
+            win.destroy()
+        btn(bar,"保存冷却",commit,ui.BLUE,width=100).pack(side="right")
+        btn(bar,"取消",win.destroy,width=72).pack(side="right",padx=px(8))
+        win.update_idletasks()
+        win.geometry(f"+{max(0,app.root.winfo_rootx()+(app.root.winfo_width()-win.winfo_reqwidth())//2)}+{max(0,app.root.winfo_rooty()+(app.root.winfo_height()-win.winfo_reqheight())//2)}")
+        win.grab_set()
+        duration.focus_set()
+        duration.selection_range(0,"end")
+    btn(edit,"设置冷却",cooldown,width=88,sz=9).pack(side="left",padx=px(5))
     def preview():
-        if m.linked:m.linked=False;note("已停止自动发送。");return
+        if m.linked:m.stop();note("已停止自动发送，等待队列已清空。");return
         if m.preview:m.preview=False;note("预览已关闭。");return
         m.start()
         note("只预览新增事件，不发送。" if m.log.exists() else "等待游戏日志，请启动游戏或检查插件。")
     def allow(single=False):
         key=keys[index()]
-        if m.linked:m.linked=False;note("已停止自动发送。");return
+        if m.linked:m.stop();note("已停止自动发送，等待队列已清空。");return
         if not m.online:note("请先登录手机 App。");return
         if not m.mapping or single and key not in m.mapping:note("请先绑定并保存指令。");return
         if not single and m.profile.source=="lines" and not m.log.is_file():note("尚无插件日志，请先用单次发送测试。");return
         if app.radio.armed():note("请先锁定蓝牙转发。");return
         proc=m.proc
-        msg=f"发送一次「{m.labels[key]}」→ {m.mapping[key]}" if single else f"持续转发 {len(m.mapping)} 项已绑定事件，直到关闭联动或断开连接。需要停止时请点「关闭联动」"
+        msg=f"发送一次「{m.labels[key]}」→ {m.mapping[key]}" if single else f"持续转发 {len(m.mapping)} 项已绑定事件，直到关闭联动或断开连接。冷却中的事件会排队，停止会清空队列。需要停止时请点「关闭联动」"
         if messagebox.askokcancel("确认向手机发送？",f"「{m.profile.name}」"+msg+"。手机可能立即执行设备动作。请核对 App 配置，关闭重复联动。电脑急停不能撤回已发送的消息。",default="cancel",parent=app.root) and proc is m.proc and m.online:
             if single:note(m.labels[key]+" · "+m.send(key))
             elif m.start(True):note("联动已开启，持续转发新增事件，跳过历史日志。")
@@ -204,8 +261,17 @@ def build(app,page,ui):
                 note(msg)
                 if t.startswith("qr_") or t=="login_failed":messagebox.showwarning("手机登录",msg,parent=app.root)
         if m.linked and app.radio.armed():
-            m.linked=False;note("手机自动联动已结束。")
+            m.stop();note("手机自动联动已结束。")
         for msg in m.events():note(msg)
+        queue_title.config(text=f"等待发送 {len(m.cool.pending)} 条")
+        rows=list(m.cool.status(time.monotonic(),m.labels))
+        if rows:
+            if not timers.winfo_manager():timers.pack(side="bottom",fill="x",before=logs)
+            offset=timers.nearest(0)
+            timers.delete(0,"end")
+            timers.insert("end",*rows)
+            timers.yview(offset)
+        elif timers.winfo_manager():timers.pack_forget()
         status.config(text="IM 在线" if m.online else "连接中…" if m.proc else "未登录",fg=ui.GREEN if m.online else ui.SUB)
         badge.config(text="联动中" if m.linked else "联动已关闭",fg=ui.RED if m.linked else ui.SUB)
         prev.config(text="停止预览" if m.preview and not m.linked else "仅预览" if m.linked else "离线预览")

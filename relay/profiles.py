@@ -2,6 +2,7 @@
 from dataclasses import dataclass, asdict
 import json
 import re
+from cooldowns import rule
 from phone_events import EVENTS, Tail, default_log
 
 DEFAULT = "isaac"
@@ -87,6 +88,7 @@ class Profiles:
         self.active=DEFAULT
         self.all={DEFAULT:Profile(DEFAULT,ISAAC,"com.baiyumao.isaacrepplus","isaac",{})}
         self.bindings={}
+        self.cooldowns={}
         self.error=False
         try:
             data=json.loads(self.path.read_text("utf8"))
@@ -102,6 +104,13 @@ class Profiles:
             saved=data.get("bindings",{})
             if not isinstance(saved,dict) or not all(isinstance(x,dict) for x in saved.values()):
                 raise ValueError()
+            cooldowns=data.get("cooldowns",{})
+            for pid, rules in cooldowns.items():
+                for key, value in rules.items():
+                    seconds, names=value
+                    if key not in profiles[pid].events or rule(seconds,",".join(names))!=value:
+                        raise ValueError()
+            self.cooldowns=cooldowns
             self.bindings=saved
             self.active,self.all=data["active"],profiles
         except FileNotFoundError:
@@ -109,7 +118,7 @@ class Profiles:
         except (OSError,ValueError,TypeError,KeyError,AttributeError):
             self.error=True
 
-    def save(self,p,remove=None,mapping=None):
+    def save(self,p,remove=None,mapping=None,rules=None):
         if self.error:
             raise ValueError("指令集文件无法读取，请先检查配置。")
         profiles=self.all.copy()
@@ -127,10 +136,18 @@ class Profiles:
                 mapping={k:v for k,v in bindings.get(p.id,{}).items()
                          if previous and k in p.events and previous.events.get(k)==p.events[k]}
             bindings[p.id]=mapping
+        cooldowns=self.cooldowns.copy()
+        if remove:
+            cooldowns.pop(remove,None)
+        if rules is None:
+            rules={k:v for k,v in cooldowns.get(p.id,{}).items()
+                   if previous and k in p.events and previous.events.get(k)==p.events[k]}
+        cooldowns[p.id]=rules
         profiles[p.id]=p
-        data=dict(active=p.id,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
+        data=dict(active=p.id,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),"utf8")
         tmp.replace(self.path)
+        self.cooldowns=cooldowns
         self.active,self.all,self.bindings=p.id,profiles,bindings

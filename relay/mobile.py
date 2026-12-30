@@ -2,6 +2,7 @@
 import json, os, queue, re, subprocess, threading, time
 from pathlib import Path
 from phone_events import EVENTS
+from cooldowns import Cooldowns, rule
 from profiles import Profiles, DEFAULT
 
 BASE=Path(__file__).resolve().parent
@@ -107,6 +108,7 @@ class Mobile:
         self._load(self.profiles.all[self.profiles.active])
 
     def _load(self,p):
+        self.cool=Cooldowns(self.profiles.cooldowns.get(p.id,{}))
         self.profile=p
         self.labels=p.events
         self.path=self.base_path
@@ -114,7 +116,8 @@ class Mobile:
         self.tail=p.tail()
         self.receipts=ReceiptLog(self.labels)
         self.preview=False
-        self.last=self.sent=0
+        self.last=float("-inf")
+        self.sent=0
         try:
             saved=(json.loads(self.path.read_text("utf8")) if p.id==DEFAULT
                    else self.profiles.bindings.get(p.id,{}))
@@ -126,16 +129,30 @@ class Mobile:
         self.close()
         self._load(p)
 
+    def stop(self):
+        self.linked=False
+        self.cool.pending.clear()
+
+    def set_cooldown(self,key,seconds,names):
+        if key not in self.labels:raise ValueError("未知事件")
+        value=rule(seconds,names)
+        rules=self.cool.rules.copy()
+        if any(value):rules[key]=value
+        else:rules.pop(key,None)
+        self.profiles.save(self.profile,rules=rules)
+        self.stop()
+        self.cool=Cooldowns(rules)
+
     def bind(self,key,cmd):
         if key not in self.labels or cmd and not valid(cmd):raise ValueError()
-        self.linked=False
+        self.stop()
         m=dict(self.mapping)
         if cmd:m[key]=cmd
         else:m.pop(key,None)
         self._save(m)
 
     def fill_missing(self):
-        self.linked=False
+        self.stop()
         self._save({k:self.mapping.get(k,self.profile.suggestion(k)) for k in self.labels})
 
     def _save(self,m):
@@ -174,7 +191,8 @@ class Mobile:
 
     def close(self):
         self.online=False
-        self.linked=False
+        self.stop()
+        self.cool.until.clear()
         self.wait=self.timeout=0
         p,self.proc=self.proc,None
         if p:
@@ -198,9 +216,10 @@ class Mobile:
             if t=="online":
                 self.online=True
                 self.timeout=0
-                self.linked=False
+                self.stop()
             elif t=="sent":
                 if not self.receipts.sent(v):continue
+                if self.inflight is self.cool:self.cool.sent(self.inflight_key,time.monotonic())
                 self.wait=0
                 self.sent+=1
             elif t!="qr":self.close()
@@ -212,6 +231,7 @@ class Mobile:
 
     def start(self,live=False):
         if live and (not self.online or not self.mapping):return False
+        self.stop()
         self.tail=self.profile.tail()
         self.tail.poll(self.log)
         self.preview=True
@@ -222,7 +242,9 @@ class Mobile:
         now=time.monotonic()
         cmd=self.mapping.get(key)
         if not self.online or not valid(cmd):return "未连接或没有绑定"
-        if self.wait or now-self.last<.3:return "跳过 · 正在发送或间隔不足"
+        if self.wait or now-self.last<.3:return "正在发送，请稍后再试"
+        if not self.cool.ready(key,now):return "冷却中，请稍后再试"
+        self.inflight,self.inflight_key=self.cool,key
         self.wait=now+8
         self.last=now
         self.sequence=max(self.sequence+1,int(time.time()*1000))
@@ -235,9 +257,26 @@ class Mobile:
 
     def events(self):
         if not self.preview:return
-        for key,session in self.tail.poll(self.log):
+        session_before=self.tail.session
+        rows=self.tail.poll(self.log)
+        pending=self.cool.pending
+        if session_before!=self.tail.session and pending:
+            pending.clear()
+            yield "游戏已重新开始，已清空旧队列。"
+        for key,session in rows:
             if session!=self.tail.session:continue
             label=self.labels[key]
             if key not in self.mapping:yield label+" · 未绑定"
-            elif self.linked:yield label+" · "+self.send(key)
+            elif self.linked:
+                pending.append(key)
+                yield label+" · 已入队"
             else:yield label+" · 预览 → "+self.mapping[key]
+        now=time.monotonic()
+        if not (self.linked and self.online and pending) or self.wait or now-self.last<.3:
+            return
+        i=self.cool.next_index(now)
+        if i is not None:
+            key=pending[i]
+            result=self.send(key)
+            if result=="已提交":pending.pop(i)
+            yield self.labels[key]+" · "+result
