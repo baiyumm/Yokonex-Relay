@@ -26,7 +26,7 @@ def editor(app,ui,apply,new=False):
     name=field("指令集名称","" if new else old.name)
     code=field("役次元游戏唯一码（可选，扫码时使用）","" if new else old.code)
     caption("事件来源")
-    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件","DDNet · 3 项事件"],state="readonly" if new else "disabled",font=(ui.F,10))
+    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件","DDNet · 10 项事件"],state="readonly" if new else "disabled",font=(ui.F,10))
     source.current(0 if new else ("lines","isaac","ddnet").index(old.source))
     source.pack(fill="x")
     panel=ui.box(body)
@@ -47,7 +47,7 @@ def editor(app,ui,apply,new=False):
         else:
             panel.pack_forget()
             if source.current()==2:
-                hint.config(text="读取 DDNet 自动录像。被锤击、进入传送门、变成黑蛋。冻结时立即一次，此后每 3 秒一次，解冻停止。录像写入可能延迟。")
+                hint.config(text="读取 DDNet 自动录像。支持进图、死亡、终点及武器命中等。普通冻结立即触发，之后每 3 秒一次，深冻只报一次。录像写入可能延迟。")
                 return
             hint.config(text="使用以撒 Mod 的事件和游戏日志。每套指令集分别保存绑定和游戏唯一码。")
     source.bind("<<ComboboxSelected>>",update)

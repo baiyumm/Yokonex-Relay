@@ -8,7 +8,12 @@ from pathlib import Path
 
 from ddnet_demo import CHARACTER_UUID, chunks, delta, portals, snapshot, unpack
 
-EVENTS = {"hammered":"被锤击", "teleported":"进入传送门", "frozen":"变成黑蛋"}
+EVENTS = {"hammered":"被锤击", "teleported":"进入传送门", "frozen":"变成黑蛋",
+          "died":"死亡", "deep_frozen":"变成大黑蛋（深冻）", "laser_hit":"被激光命中",
+          "grenade_hit":"被榴弹命中", "shotgun_hit":"被散弹命中",
+          "map_entered":"进入地图", "finished":"通过终点"}
+LASER = struct.unpack(">4i",bytes.fromhex("29de68a2692831b88360a2307e0d844f"))
+FINISH = struct.unpack(">4i",bytes.fromhex("68bf8939ef553878908213527eb0a597"))
 FREEZE_INTERVAL = 3 * 50
 
 
@@ -71,20 +76,61 @@ class Detector:
         self.next_freeze = None
         self.last_portal = -100
 
+        self.entered = False
+        self.deep = False
+        self.beams = set()
+
+    def impacts(self, tick, items, types, cid, pos, before):
+        # Server snapshots describe effects, not who received them.
+        sounds = {tuple(v[:2]) for k,v in items.items() if k>>16==19 and len(v)==3 and v[2]==6}
+        others = [position(v,tick) for k,v in items.items()
+                  if k>>16==9 and k&65535!=cid and len(v)==22]
+        current = set()
+        results = []
+        for key,v in items.items():
+            kind = key>>16
+            if kind==14 and len(v)==2 and tuple(v) in sounds:
+                if min(math.dist(pos,v),math.dist(before,v))<=120:
+                    results.append("grenade_hit")
+            elif kind==types.get(FINISH) and len(v)==2:
+                if math.dist(pos,v)<=32 and all(math.dist(p,v)>math.dist(pos,v) for p in others):
+                    results.append("finished")
+            elif kind==types.get(LASER) and len(v)>=7 and v[6] in (0,1):
+                identity = key,v[4]
+                current.add(identity)
+                if identity in self.beams or not 0<=tick-v[4]<=5:continue
+                end = v[:2]
+                distance = min(math.dist(pos,end),math.dist(before,end))
+                if distance<=30 and all(math.dist(p,end)>distance for p in others):
+                    results.append("laser_hit" if v[6]==0 else "shotgun_hit")
+        self.beams = current
+        return results
+
     def observe(self, tick, items):
         cid = next((k&65535 for k,v in items.items()
                     if k>>16==10 and len(v)==5 and v[0]==1 and v[2]>=0),None)
         core = items.get(9<<16 | cid) if cid is not None else None
         previous = self.previous
+        events = []
+        if cid is not None and not self.entered:
+            events.append("map_entered")
+            self.entered = True
         if not core or len(core)!=22:
+            # Tele-gun also generates death particles, but retains the character.
+            if previous and previous[0]==cid and any(
+                    k>>16==17 and len(v)==3 and v[2]==cid for k,v in items.items()):
+                events.append("died")
             self.previous = self.next_freeze = None
-            return []
+            self.deep = False
+            self.beams.clear()
+            return events
         pos = position(core,tick)
         self.previous = cid,pos,tick
-        events = []
         if not previous or previous[0]!=cid or tick<previous[2]:
             self.next_freeze = None
             self.last_portal = -100
+            self.deep = False
+            self.beams.clear()
         else:
             before = previous[1]
             if hammered(items,cid,pos,before,tick):
@@ -92,11 +138,15 @@ class Detector:
             if tick-self.last_portal>3 and crossed(self.tiles,before,pos):
                 events.append("teleported")
                 self.last_portal = tick
-        ext = next((k for k,v in items.items() if k<65536 and tuple(v)==CHARACTER_UUID),None)
+        types = {tuple(v):k for k,v in items.items() if k<65536 and len(v)==4}
+        events.extend(self.impacts(tick,items,types,cid,pos,previous[1] if previous and previous[0]==cid else pos))
+        ext = types.get(CHARACTER_UUID)
         character = items.get(ext<<16 | cid) if ext is not None else None
         end = character[1] if character and len(character)>1 else 0
         # Water refreshes FreezeEnd. Never restart the cadence on an extension.
-        if end==-1 or end>tick:
+        if end==-1 and not self.deep:events.append("deep_frozen")
+        self.deep = end==-1
+        if end>tick:
             if self.next_freeze is None or tick>=self.next_freeze:
                 events.append("frozen")
                 self.next_freeze = (self.next_freeze or tick)+FREEZE_INTERVAL

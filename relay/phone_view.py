@@ -157,7 +157,7 @@ def build(app,page,ui):
     def update_ddnet_hint():
         ref.config(text="接入方式")
         mode="实时记录（实验）" if m.realtime else "自动录像（有延迟）"
-        hint.config(text=mode+" · 冻结立即触发，此后每 3 秒一次")
+        hint.config(text=mode+" · 普通冻结每 3 秒，深冻只报一次")
     def fill(i):
         keys[:]=m.labels
         sync_picker()
@@ -271,7 +271,7 @@ def build(app,page,ui):
             refresh_once()
         finally:
             if app.root.winfo_exists():
-                app.root.after(120,refresh)
+                app.root.after(30 if m.preview and m.profile.source=="ddnet" else 120,refresh)
     def refresh_once():
         for t,v in m.state():
             if t=="qr":

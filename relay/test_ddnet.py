@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from ddnet_demo import CHARACTER_UUID, chunks, delta, snapshot
-from ddnet_events import Detector, DemoTail, EVENTS
+from ddnet_events import Detector, DemoTail, EVENTS, LASER, FINISH
 from ddnet_live import LiveTail
 from mobile import Mobile
 from profiles import Profile
@@ -50,7 +50,7 @@ def record(tick, end):
 class DDNetTests(unittest.TestCase):
     def test_water_refresh_and_after_exit(self):
         d = Detector({})
-        self.assertEqual(d.observe(100,frame()),[])
+        self.assertEqual(d.observe(100,frame()),["map_entered"])
         self.assertEqual(d.observe(101,frame(251)),["frozen"])
         self.assertEqual(d.observe(180,frame(330)),[])
         self.assertEqual(d.observe(251,frame(401)),["frozen"])
@@ -60,8 +60,8 @@ class DDNetTests(unittest.TestCase):
         self.assertEqual(d.observe(420,frame(0)),[])
         self.assertEqual(d.observe(421,frame(571)),["frozen"])
         self.assertEqual(d.observe(571,frame(571)),[])
-        self.assertEqual(d.observe(580,frame(-1)),["frozen"])
-        self.assertEqual(d.observe(730,frame(-1)),["frozen"])
+        self.assertEqual(d.observe(580,frame(-1)),["deep_frozen"])
+        self.assertEqual(d.observe(730,frame(-1)),[])
         self.assertEqual(d.observe(880,{}),[])
         self.assertEqual(d.observe(881,frame()),[])
 
@@ -85,6 +85,45 @@ class DDNetTests(unittest.TestCase):
         self.assertEqual(d.observe(6,frame(x=336)),[])
         d.observe(8,frame())
         self.assertEqual(d.observe(10,frame(x=656)),[])
+
+    def test_death_and_map(self):
+        d = Detector({})
+        self.assertEqual(d.observe(1,frame()),["map_entered"])
+        s = frame()
+        s[17<<16] = [16,16,0]
+        self.assertFalse(d.observe(2,s))
+        del s[9<<16]
+        self.assertEqual(d.observe(3,s),["died"])
+        self.assertFalse(d.observe(4,s))
+        self.assertFalse(d.observe(5,frame()))
+        s[17<<16][2] = 1
+        self.assertFalse(d.observe(6,s))
+
+    def test_impacts_and_finish(self):
+        d = Detector({})
+        d.observe(10,frame())
+        s = frame()
+        s[32761] = list(LASER)
+        s[32760] = list(FINISH)
+        s[32761<<16] = [16,16,200,16,11,1,0]
+        self.assertEqual(d.observe(12,s),["laser_hit"])
+        self.assertFalse(d.observe(13,s))
+        s[32761<<16][4:] = [14,1,1]
+        self.assertEqual(d.observe(14,s),["shotgun_hit"])
+        s[32761<<16] = [300,16,16,16,15,0,0]
+        s[32760<<16] = [300,16]
+        s[14<<16] = [30,16]
+        self.assertFalse(d.observe(15,s))
+        s[19<<16] = [30,16,6]
+        s[32760<<16] = [16,16]
+        self.assertCountEqual(d.observe(16,s),["finished","grenade_hit"])
+
+    def test_deep_thaw(self):
+        d = Detector({})
+        d.observe(10,frame(150))
+        self.assertEqual(d.observe(11,frame(-1)),["deep_frozen"])
+        self.assertFalse(d.observe(161,frame(-1)))
+        self.assertEqual(d.observe(162,frame(280)),["frozen"])
 
     def test_demo_bounds(self):
         self.assertEqual(list(chunks(bytes([63,255]))),[])
@@ -113,7 +152,7 @@ class DDNetTests(unittest.TestCase):
             p.write_bytes(buf[:-1])
             self.assertFalse(t.poll(folder))
             with p.open("ab") as f:f.write(buf[-1:])
-            self.assertEqual(t.poll(folder),[("frozen",t.session)])
+            self.assertEqual(t.poll(folder),[("map_entered",t.session),("frozen",t.session)])
             self.assertFalse(t.poll(folder))
             with p.open("ab") as f:f.write(record(160,190))
             self.assertEqual(t.poll(folder),[("frozen",t.session)])
@@ -131,7 +170,7 @@ class DDNetTests(unittest.TestCase):
             m.log.mkdir()
             p = m.log/"network_recv_test.txt"
             p.write_bytes(record(10,180))
-            self.assertIn("预览",list(m.events())[0])
+            self.assertEqual(len(list(m.events())),2)
             m.online = True
             sent = []
             m.write = sent.append

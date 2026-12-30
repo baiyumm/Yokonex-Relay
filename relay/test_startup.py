@@ -111,7 +111,8 @@ class StartupTests(unittest.TestCase):
         source.event_generate("<<ComboboxSelected>>")
         press(win,"保存并切换")
         self.assertEqual(pick.get(),"DDNet")
-        self.assertEqual(list(app.mobile.labels.values()),["被锤击","进入传送门","变成黑蛋"])
+        self.assertEqual(len(app.mobile.labels),10)
+        self.assertEqual(list(app.mobile.labels.values())[:3],["被锤击","进入传送门","变成黑蛋"])
         with patch("phone_view.messagebox.askyesnocancel",return_value=True):
             press(page,"接入方式")
         self.assertTrue(app.mobile.realtime)
