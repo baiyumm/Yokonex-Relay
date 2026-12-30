@@ -1,6 +1,7 @@
 import time,tkinter as tk,os,sys
 from tkinter import ttk
 from profile_view import editor
+from game_cards import game_card,cleanup
 from tkinter import messagebox,simpledialog
 from mobile import BASE,Mobile,credentials
 
@@ -79,9 +80,16 @@ def build(app,page,ui):
     btn(bar,"生成二维码",lambda:login(True),width=108).pack(side="left",padx=px(7))
     btn(bar,"断开",disconnect,ui.PALE,ui.RED,68).pack(side="right")
     title=b(right);title.pack(fill="x")
-    l(title,"游戏指令集",12,ui.INK,True).pack(side="left")
+    l(title,"联动游戏",12,ui.INK,True).pack(side="left")
     count=l(title,"",9,ui.SUB)
     count.pack(side="left",padx=px(9))
+    btn(title,"＋ 添加游戏",lambda:editor(app,ui,apply,True,True),width=98,height=27,sz=9).pack(side="right")
+    nav=b(title);nav.pack(side="right",padx=px(5))
+    cards=b(right);cards.pack(fill="x",pady=px((7,0)))
+    for col in range(2):cards.columnconfigure(col,weight=1,uniform="game")
+    tools=b(right);tools.pack(side="bottom",fill="x",pady=px((10,0)))
+    l(tools,"游戏工具",10,ui.INK,True).pack(side="left")
+    clean=btn(tools,"清理调试日志",lambda:cleanup(app.root,note),width=112,height=29,sz=9)
     def reference():
         try:
             if m.profile.source=="ddnet":
@@ -103,11 +111,12 @@ def build(app,page,ui):
                 note("已复制日志路径。插件每行写入一个事件 ID。")
         except (OSError,tk.TclError):
             note("无法打开事件表或复制路径。")
-    ref=btn(title,"打开事件表",reference,width=105,height=28,sz=9)
+    ref=btn(tools,"打开事件表",reference,width=105,height=28,sz=9)
     ref.pack(side="right")
     row=b(right);row.pack(fill="x",pady=px((8,0)))
     btn(row,"新建",lambda:editor(app,ui,apply,True),ui.BLUE,width=58,height=30,sz=9).pack(side="right")
     btn(row,"编辑",lambda:editor(app,ui,apply),width=58,height=30,sz=9).pack(side="right",padx=px(6))
+    l(row,"指令集",10,ui.INK,True).pack(side="left",padx=px((0,8)))
     pick=ttk.Combobox(row,state="readonly",font=(ui.F,10),width=12)
     pick.pack(side="left",fill="x",expand=True,ipady=px(3))
     hint=l(right,"",9,ui.SUB)
@@ -121,9 +130,29 @@ def build(app,page,ui):
         selectbackground=ui.SOFT,selectforeground=ui.BLUE,exportselection=False,activestyle="none",yscrollcommand=sc.set)
     sc.config(command=items.yview);items.pack(fill="both",expand=True)
     keys=[]
+    def show_cards(page=None):
+        games=list(dict.fromkeys(p.game for p in m.profiles.all.values()))
+        if page is None:page=games.index(m.profile.game)//2
+        for container in (cards,nav):
+            for child in container.winfo_children():child.destroy()
+        if len(games)>2:
+            total=(len(games)+1)//2
+            btn(nav,"‹",lambda:show_cards((page-1)%total),width=25,height=25).pack(side="left")
+            l(nav,f"{page+1}/{total}",9,ui.SUB).pack(side="left",padx=px(3))
+            btn(nav,"›",lambda:show_cards((page+1)%total),width=25,height=25).pack(side="left")
+        for col,game in enumerate(games[page*2:page*2+2]):
+            options=m.profiles.for_game(game)
+            name={"isaac":"以撒 · 忏悔+","ddnet":"DDNet"}.get(game,options[0].name)
+            active=m.profile.game==game
+            subtitle=f"{len(options)} 套指令集"+("  ·  当前" if active else "")
+            def select(g=game):
+                if g!=m.profile.game:apply(m.profiles.selected(g))
+            card=game_card(ui,cards,name,subtitle,game,active,select)
+            card.grid(row=0,column=col,sticky="ew",padx=px((4,0) if col else (0,4)))
     def sync_picker():
-        pick.config(values=[p.name for p in m.profiles.all.values()])
-        pick.current(list(m.profiles.all).index(m.profile.id))
+        options=m.profiles.for_game(m.profile.game)
+        pick.config(values=[p.name for p in options])
+        pick.current(options.index(m.profile))
     def apply(profile,remove=None,parent=None):
         parent=parent or app.root
         sync_picker()
@@ -148,7 +177,7 @@ def build(app,page,ui):
         note("当前指令集 · "+m.profile.name+"，请登录对应游戏。")
         return True
     def choose(event):
-        p=list(m.profiles.all.values())[pick.current()]
+        p=m.profiles.for_game(m.profile.game)[pick.current()]
         if p.id!=m.profile.id:apply(p)
     pick.bind("<<ComboboxSelected>>",choose)
     def index():return (items.curselection() or (0,))[0]
@@ -160,6 +189,8 @@ def build(app,page,ui):
         hint.config(text=mode+" · 普通冻结每 3 秒，深冻只报一次")
     def fill(i):
         keys[:]=m.labels
+        show_cards()
+        clean.pack_forget()
         sync_picker()
         count.config(text=f"已绑定 {len(m.mapping)} / {len(keys)}")
         custom=m.profile.source=="lines"
@@ -167,6 +198,7 @@ def build(app,page,ui):
         hint.config(text="事件 ID → App 指令 ID 或序号（如 #0）" if custom else "填 App 指令 ID，或用 #0、#1 表示指令序号。")
         if m.profile.source=="ddnet":
             update_ddnet_hint()
+            clean.pack(side="right",padx=px(6))
         items.delete(0,"end")
         for j,k in enumerate(keys):
             name=m.labels[k]+("  ("+k+")" if custom else "")

@@ -87,6 +87,38 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn("game.example",m.profiles.path.read_text("utf8"))
         for text in ["","hit","hit 一\nhit 二","../a 一","hit 同名\nwin 同名"]:
             with self.assertRaises(ValueError):parse_events(text)
-        with self.assertRaises(ValueError):m.switch(replace(self.game,name=self.first.name))
+        with self.assertRaises(ValueError):m.switch(replace(self.first,id="a"*32))
         with self.assertRaises(ValueError):m.switch(replace(self.game,code="123 secret"))
         self.assertEqual(m.profile,self.first)
+
+    def test_saved_game_choice(self):
+        m=self.m
+        dd=m.profiles.all[DDNET_ID]
+        m.switch(replace(dd,id="c"*32,name="常用"))
+        m.bind("died","custom")
+        m.switch(replace(self.first,id="d"*32,name="常用"))
+        loaded=Mobile(self.path)
+        self.assertEqual(loaded.profile.game,"isaac")
+        self.assertEqual(len(loaded.profiles.for_game("ddnet")),2)
+        loaded.switch(loaded.profiles.selected("ddnet"))
+        self.assertEqual(loaded.mapping,{"died":"custom"})
+
+    def test_log_cleanup(self):
+        from game_cards import logs,cleanup
+        from unittest.mock import patch
+        root=self.path.parent
+        folder=root/"dumps"
+        folder.mkdir()
+        target=folder/"network_recv_2026-12-30_10-40-24.txt"
+        active=folder/"network_sent_2026-12-30_10-40-24.txt"
+        other=folder/"network_recv_notes.txt"
+        for p in (active,target,other):p.write_text("test")
+        self.assertEqual(set(logs(folder)),{active,target})
+        with patch("game_cards.directory",return_value=root/"demos"/"auto"),patch("game_cards.messagebox.askokcancel",return_value=False) as ok:
+            cleanup(None,Mock())
+            self.assertTrue(target.exists())
+            ok.return_value=True
+            with active.open("ab"):
+                cleanup(None,Mock())
+            self.assertTrue(other.exists() and active.exists())
+            self.assertFalse(target.exists())

@@ -50,6 +50,11 @@ class Profile:
     code: str
     source: str
     rows: dict
+    group: str = ""
+
+    @property
+    def game(self):
+        return (self.group or self.id) if self.source=="lines" else self.source
 
     @property
     def events(self):
@@ -74,7 +79,9 @@ def validate(p, profiles):
         raise ValueError("指令集标识无效。")
     if not p.name.strip() or not p.name.isprintable() or len(p.name)>24:
         raise ValueError("请输入 1 至 24 个字符的指令集名称。")
-    if any(q.id!=p.id and q.name.casefold()==p.name.casefold() for q in profiles.values()):
+    if p.group and (p.source!="lines" or not re.fullmatch("[0-9a-f]{32}",p.group)):
+        raise ValueError("游戏标识无效。")
+    if any(q.id!=p.id and q.game==p.game and q.name.casefold()==p.name.casefold() for q in profiles.values()):
         raise ValueError("已有同名指令集。")
     if p.code and not re.fullmatch(r"[\w.-]{1,128}",p.code):
         raise ValueError("请填写游戏唯一码，或留空。请勿填写连接码。")
@@ -94,6 +101,7 @@ class Profiles:
         self.all={DEFAULT:Profile(DEFAULT,ISAAC,"com.baiyumao.isaacrepplus","isaac",{})}
         self.bindings={}
         self.cooldowns={}
+        self.last={}
         self.error=False
         try:
             data=json.loads(self.path.read_text("utf8"))
@@ -115,6 +123,9 @@ class Profiles:
                     seconds, names=value
                     if key not in profiles[pid].events or rule(seconds,",".join(names))!=value:
                         raise ValueError()
+            for game,key in data.get("last",{}).items():
+                if key in profiles and profiles[key].game==game:self.last[game]=key
+            self.last[profiles[data["active"]].game]=data["active"]
             self.cooldowns=cooldowns
             self.bindings=saved
             self.active,self.all=data["active"],profiles
@@ -128,6 +139,12 @@ class Profiles:
                 p.source=="ddnet" or p.name.casefold()=="ddnet" for p in self.all.values()):
             self.all[DDNET_ID]=Profile(DDNET_ID,"DDNet","com.baiyumao.ddnet","ddnet",{})
             self.bindings[DDNET_ID]={key:key for key in ddnet_events.EVENTS}
+
+    def for_game(self,game):
+        return [p for p in self.all.values() if p.game==game]
+
+    def selected(self,game):
+        return self.all.get(self.last.get(game)) or self.for_game(game)[0]
 
     def save(self,p,remove=None,mapping=None,rules=None):
         if self.error:
@@ -155,10 +172,13 @@ class Profiles:
                    if previous and k in p.events and previous.events.get(k)==p.events[k]}
         cooldowns[p.id]=rules
         profiles[p.id]=p
-        data=dict(active=p.id,ddnet_seeded=True,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
+        last={g:k for g,k in self.last.items() if k in profiles and profiles[k].game==g}
+        last[p.game]=p.id
+        data=dict(last=last,active=p.id,ddnet_seeded=True,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),"utf8")
         tmp.replace(self.path)
         self.cooldowns=cooldowns
+        self.last=last
         self.active,self.all,self.bindings=p.id,profiles,bindings
