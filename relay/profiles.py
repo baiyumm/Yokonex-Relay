@@ -150,6 +150,12 @@ class Profiles:
             self.all[RABBIT_ID]=Profile(RABBIT_ID,"Rabbit and Steel","com.baiyumao.rabbitandsteel","rabbit",{})
             self.bindings[RABBIT_ID]={key:key for key in rabbit_events.EVENTS}
 
+        # Migrate the built-in profile once. Preserve custom mappings and future unbinds.
+        if RABBIT_ID in self.all and self.all[RABBIT_ID].source=="rabbit":
+            for event in ("enrage","penalty"):
+                if not data.get(f"rabbit_{event}_seeded"):
+                    self.bindings.setdefault(RABBIT_ID,{}).setdefault(event,event)
+
     def for_game(self,game):
         return [p for p in self.all.values() if p.game==game]
 
@@ -184,7 +190,7 @@ class Profiles:
         profiles[p.id]=p
         last={g:k for g,k in self.last.items() if k in profiles and profiles[k].game==g}
         last[p.game]=p.id
-        data=dict(last=last,active=p.id,ddnet_seeded=True,rabbit_seeded=True,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
+        data=dict(last=last,active=p.id,ddnet_seeded=True,rabbit_seeded=True,rabbit_enrage_seeded=True,rabbit_penalty_seeded=True,cooldowns=cooldowns,profiles=[asdict(q) for q in profiles.values()],bindings=bindings)
         self.path.parent.mkdir(parents=True,exist_ok=True)
         tmp=self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data,ensure_ascii=False,indent=2),"utf8")

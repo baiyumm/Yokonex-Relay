@@ -21,3 +21,6 @@ im-*-diagnostic.json
 *.profiles.json
 mobile-events.*.json
 game-input/
+
+plugin/**/bin/
+plugin/**/obj/

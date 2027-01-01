@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NuGetAudit>false</NuGetAudit>
+    <AssemblyName>Yokonex.Dodeca.0302</AssemblyName>
+    <ReloadedRoot Condition="'$(ReloadedRoot)' == ''">$(MSBuildProjectDirectory)/../../../Rabbit-dev/Reloaded-II</ReloadedRoot>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Reloaded.Hooks.Definitions" HintPath="$(ReloadedRoot)/Mods/RNSReloaded/Reloaded.Hooks.Definitions.dll" Private="false" />
+    <Reference Include="Reloaded.Mod.Interfaces" HintPath="$(ReloadedRoot)/Reloaded.Mod.Interfaces.dll" Private="false" />
+    <Reference Include="RNSReloaded.Interfaces" HintPath="$(ReloadedRoot)/Mods/RNSReloaded/RNSReloaded.Interfaces.dll" Private="false" />
+    <Content Include="ModConfig.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

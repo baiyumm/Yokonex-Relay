@@ -42,6 +42,43 @@ class ProfileTests(unittest.TestCase):
         loaded.switch(self.first)
         self.assertEqual(loaded.mapping["isaac_rep_plus.player_died"],"#2")
 
+    def test_rabbit_cleared_binding(self):
+        m=self.m
+        m.switch(m.profiles.all[RABBIT_ID])
+        m.log=self.path.with_suffix(".log")
+        m.log.touch()
+        m.bind("hit","")
+        m.online=True
+        m.write=Mock()
+        self.assertTrue(m.start(True))
+        with m.log.open("ab") as f:
+            f.write(b"tset_debug 8735202 8735202 time 100\ntset_debug r_hp 0 time 100\n")
+            f.write(b"tset_debug 8735214 8735214 time 500\n")
+        rows=list(m.events())
+        self.assertFalse(any("受击" in row or "未绑定" in row for row in rows))
+        self.assertEqual(m.write.call_args.args[0]["cmd"],"death")
+        self.assertEqual(m.cool.pending,["penalty"])
+
+    def test_enrage_upgrade(self):
+        import json
+        m=self.m
+        m.switch(m.profiles.all[RABBIT_ID])
+        m.bind("hit","custom")
+        p=m.profiles.path
+        data=json.loads(p.read_text("utf8"))
+        data.pop("rabbit_penalty_seeded")
+        data["bindings"][RABBIT_ID].pop("penalty")
+        data.pop("rabbit_enrage_seeded")
+        data["bindings"][RABBIT_ID].pop("enrage")
+        p.write_text(json.dumps(data),encoding="utf8")
+        loaded=Mobile(self.path)
+        self.assertEqual(loaded.mapping["penalty"],"penalty")
+        self.assertEqual(loaded.mapping["enrage"],"enrage")
+        self.assertEqual(loaded.mapping["hit"],"custom")
+        loaded.profiles.save(loaded.profile,mapping={"hit":"custom"})
+        self.assertNotIn("penalty",Mobile(self.path).mapping)
+        self.assertNotIn("enrage",Mobile(self.path).mapping)
+
     def test_builtin_ddnet(self):
         m=self.m
         m.switch(m.profiles.all[DDNET_ID])

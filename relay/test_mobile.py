@@ -18,7 +18,22 @@ class PhoneTests(unittest.TestCase):
         self.assertEqual(self.m.mapping[self.k],"#0")
         for cmd in ["_stop_all","01 secret","#-1"]:
             with self.assertRaises(ValueError):self.m.bind(self.k,cmd)
+    def test_unbound_events_are_silent(self):
+        m=self.m
+        m.start()
+        with self.path.open("ab") as f:f.write((PREFIX+b"DIED\n")*100)
+        self.assertEqual(list(m.events()),[])
+        self.assertFalse(m.cool.pending)
+        m.bind(self.k,"#0")
+        self.assertEqual(list(m.events()),[])
+        with self.path.open("ab") as f:f.write(PREFIX+b"DIED\n")
+        self.assertEqual(list(m.events()),[m.labels[self.k]+" · 预览 → #0"])
+        m.bind(self.k,"")
+        with self.path.open("ab") as f:f.write(PREFIX+b"DIED\n")
+        self.assertEqual(list(m.events()),[])
+
     def test_preview(self):
+        self.m.fill_missing()
         self.m.start()
         self.assertEqual(list(self.m.events()),[])
         with self.path.open("ab") as f:

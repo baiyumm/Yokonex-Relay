@@ -116,48 +116,69 @@ def build(app,page,ui):
     cards=b(right);cards.pack(fill="x",pady=px((7,0)))
     for col in range(2):cards.columnconfigure(col,weight=1,uniform="game")
     tools=b(right);tools.pack(side="bottom",fill="x",pady=px((10,0)))
-    l(tools,"游戏工具",10,ui.INK,True).pack(side="left")
+    tool_label=l(tools,"游戏工具",10,ui.INK,True)
     clean=btn(tools,"清理调试日志",lambda:cleanup(app.root,note),width=112,height=29,sz=9)
+    native=False
     def launch_rabbit(change=False):
         from tkinter import filedialog
         import subprocess
         from pathlib import Path
-        from rabbit_events import valid_game,saved_game,save_game
-        config=m.base_path.with_name("rabbit-steel.path")
-        exe=None if change else saved_game(config)
+        from rabbit_events import valid_game,valid_loader,saved_game,save_game,start_loader
+        config=m.base_path.with_name("rabbit-steel.path" if native else "rabbit-loader.path")
+        validate=valid_game if native else valid_loader
+        filename="RabbitSteel.exe" if native else "Reloaded-II.exe"
+        name="原生游戏" if native else "加载器"
+        def start(exe):
+            if native:
+                subprocess.Popen([str(exe),"-output",str(m.log)],cwd=exe.parent)
+            else:
+                start_loader(exe)
+            note("已请求启动原生版，请确认已启用中继水晶。" if native else
+                 "已请求打开加载器，请选 RabbitSteel.exe 并点「启动应用程序」。")
         if not change:
-            log=m.log
-            try:log.parent.mkdir(parents=True,exist_ok=True)
-            except OSError:
-                note("无法创建游戏日志目录，请检查写入权限。")
-                return
+            if native:
+                try:m.log.parent.mkdir(parents=True,exist_ok=True)
+                except OSError:
+                    note("无法创建游戏日志目录，请检查写入权限。")
+                    return
+            exe=saved_game(config,validate)
             if exe is not None:
                 try:
-                    subprocess.Popen([str(exe),"-output",str(log)],cwd=exe.parent)
-                except OSError:
-                    note("原路径无法启动游戏，请重新选择 RabbitSteel.exe。")
-                else:
-                    note("已请求启动游戏。请确认 MODS 中已启用 YokonexRelay。")
+                    start(exe)
                     return
-        path=filedialog.askopenfilename(title="选择已安装中继 Mod 的 RabbitSteel.exe",
-            filetypes=[("Rabbit and Steel","RabbitSteel.exe")],parent=app.root)
+                except OSError:note("原路径无法启动，请重新选择 "+filename)
+        path=filedialog.askopenfilename(title="选择"+name+" · "+filename,
+            filetypes=[(name,filename)],parent=app.root)
         if not path:return
         exe=Path(path)
-        if not valid_game(exe):
-            note("请选择已安装 YokonexRelay 的 RabbitSteel.exe。")
+        if not validate(exe):
+            note("请选择已安装 YokonexRelay 的 RabbitSteel.exe。" if native else "请选择 Reloaded-II.exe。")
             return
         if not change:
-            try:subprocess.Popen([str(exe),"-output",str(log)],cwd=exe.parent)
+            try:start(exe)
             except OSError:
-                note("启动失败，请检查游戏路径与访问权限。")
+                note(name+"启动失败，请检查路径和访问权限。")
                 return
         try:save_game(config,exe)
         except OSError:
-            note("路径保存失败，请检查配置目录权限。" if change else "已请求启动，但无法记住游戏路径。")
+            note("路径保存失败，请检查配置目录权限。" if change else "已请求启动，但无法记住路径。")
             return
-        note("游戏路径已更新，下次启动时使用。" if change else "已请求启动游戏并记住路径。")
-    launch=btn(tools,"启动游戏",launch_rabbit,width=88,height=29,sz=9)
-    relocate=btn(tools,"更改路径",lambda:launch_rabbit(True),width=80,height=29,sz=9)
+        if change:note(name+"路径已更新。")
+    def rabbit_tools():
+        launch.config(text="启动原生版" if native else "启动 MOD 加载器")
+        alternate.config(text="切回魔锁" if native else "原生备用")
+        hint.config(text="原生水晶 · 占 1 格，全伤害 +20%，无狂暴事件" if native else
+                    "魔锁版 · 单人 1P · 不占战利品格，F8 实伤统计")
+    def flip_rabbit():
+        nonlocal native
+        native=not native
+        if guide is not None and guide.winfo_exists():guide.destroy()
+        rabbit_tools()
+        note("备用模式：启用原生水晶后点「启动原生版」。" if native else
+             "魔锁模式：请先关闭原生水晶，再启动 MOD 加载器。")
+    launch=btn(tools,"启动 MOD 加载器",launch_rabbit,ui.BLUE,width=124,height=29,sz=9)
+    relocate=btn(tools,"更改路径",lambda:launch_rabbit(True),width=74,height=29,sz=9)
+    alternate=btn(tools,"原生备用",flip_rabbit,width=74,height=29,sz=9)
     guide=None
     def set_mode(mode):
         m.ddnet_mode(mode)
@@ -169,7 +190,7 @@ def build(app,page,ui):
             guide.deiconify()
             guide.lift()
             return
-        guide=show_guide(app.root,ui,m,set_mode,app.emergency)
+        guide=show_guide(app.root,ui,m,set_mode,app.emergency,native)
     ref=btn(tools,"接入方式",reference,ui.BLUE,width=105,height=29,sz=9)
     ref.pack(side="right")
     row=b(right);row.pack(fill="x",pady=px((8,0)))
@@ -204,6 +225,7 @@ def build(app,page,ui):
             name={"isaac":"以撒 · 忏悔+","ddnet":"DDNet","rabbit":"Rabbit & Steel"}.get(game,options[0].name)
             active=m.profile.game==game
             subtitle=f"{len(options)} 套指令集"+("  ·  当前" if active else "")
+            if game=="rabbit":subtitle="魔锁联动 · 原生备用"
             def select(g=game):
                 if g!=m.profile.game:apply(m.profiles.selected(g))
             card=game_card(ui,cards,name,subtitle,game,active,select)
@@ -249,9 +271,12 @@ def build(app,page,ui):
     def fill(i):
         keys[:]=m.labels
         show_cards()
+        tool_label.pack_forget()
+        if m.profile.source!="rabbit":tool_label.pack(side="left")
         clean.pack_forget()
         launch.pack_forget()
         relocate.pack_forget()
+        alternate.pack_forget()
         sync_picker()
         count.config(text=f"已绑定 {len(m.mapping)} / {len(keys)}")
         custom=m.profile.source=="lines"
@@ -262,7 +287,8 @@ def build(app,page,ui):
         elif m.profile.source=="rabbit":
             launch.pack(side="right",padx=px(6))
             relocate.pack(side="right")
-            hint.config(text="单人 1P · 中继水晶占 1 格，全伤害 +20%")
+            alternate.pack(side="right",padx=px(5))
+            rabbit_tools()
         items.delete(0,"end")
         for j,k in enumerate(keys):
             name=m.labels[k]+("  ("+k+")" if custom else "")
@@ -278,7 +304,10 @@ def build(app,page,ui):
             if all_ids:
                 m.fill_missing()
             else:m.bind(keys[i],"" if clear else cmd.get().strip())
-            fill(i);note("已更新绑定，修改后仅预览。")
+            fill(i)
+            if not all_ids and keys[i] not in m.mapping:
+                note(m.labels[keys[i]]+" · 已清除绑定，后续事件将忽略。")
+            else:note("已更新绑定，修改后仅预览。")
         except ValueError as exc:note(str(exc) or "指令格式无效，请检查空格或序号。")
         except OSError:note("无法写入本机配置。")
     btn(line,"保存",save,ui.BLUE,width=63).pack(side="left",padx=px(5))
@@ -340,7 +369,7 @@ def build(app,page,ui):
         if m.preview:m.preview=False;note("预览已关闭。");return
         m.start()
         if m.profile.source=="ddnet":note(m.tail.status);return
-        note("只预览新增事件，不发送。" if m.log.exists() else "等待游戏日志，请启动游戏或检查插件。")
+        note("只预览已绑定的新事件，不发送。" if m.log.exists() else "等待游戏日志，请启动游戏或检查插件。")
     def allow(single=False):
         key=keys[index()]
         if m.linked:m.stop();note("已停止自动发送，等待队列已清空。");return

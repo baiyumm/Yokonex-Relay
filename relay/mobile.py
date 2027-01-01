@@ -284,10 +284,10 @@ class Mobile:
             pending.clear()
             yield "游戏已重新开始，已清空旧队列。"
         for key,session in rows:
-            if session!=self.tail.session:continue
+            # Keep the log cursor moving even when all events are unbound.
+            if session!=self.tail.session or not self.mapping.get(key):continue
             label=self.labels[key]
-            if key not in self.mapping:yield label+" · 未绑定"
-            elif self.linked:
+            if self.linked:
                 pending.append(key)
                 yield label+" · 已入队"
             else:yield label+" · 预览 → "+self.mapping[key]

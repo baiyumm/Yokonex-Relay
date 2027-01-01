@@ -23,6 +23,21 @@ class RabbitTests(unittest.TestCase):
         self.assertEqual(self.read(mark(1),mark(5),mark(6),mark(7),mark(8),mark(9),mark(1)),
                          ["battle_start","primary","secondary","special","defensive","battle_start"])
 
+    def test_penalty(self):
+        self.assertEqual(self.read(mark(14),mark(14),mark(7)),["penalty","penalty","special"])
+
+    def test_enrage(self):
+        self.assertEqual(self.read(mark(13),mark(13)),["enrage","enrage"])
+        self.assertEqual(self.read(mark(13),mark(2),record("r_hp",3),mark(12)),
+                         ["enrage","hit","death"])
+        self.assertEqual(self.read(mark(13),mark(12)),["enrage","death"])
+
+    def test_octa_revives(self):
+        self.assertEqual(self.read(mark(12),mark(12)),["death","death"])
+        self.assertEqual(self.read(mark(3),mark(2),record("r_hp",3),mark(12),mark(5)),
+                         ["hit","death","primary"])
+        self.assertEqual(self.read(mark(2),record("r_hp",0)),["hit","death"])
+
     def test_lethal(self):
         self.assertEqual(self.read(mark(4),mark(10),record("r_hp",0)),[])
         self.assertEqual(self.read(mark(2)),["hit"])
@@ -46,6 +61,22 @@ class RabbitTests(unittest.TestCase):
             self.assertEqual(count(gem.decode(),0),[])
         self.assertEqual(count("it_other",1),[])
         self.assertEqual(count("it_other",0),[])
+
+    def test_limited_loot(self):
+        def counter(slot,key,value):
+            return self.read(mark(11),record("u_link",key),record(f"ths{slot}_sqVar0",value))
+        for key in ("it_phoenix_charm","it_emerald_chestplate"):
+            self.assertEqual(counter(0,key,0),[])
+            self.assertEqual(counter(0,key,1),[])
+            self.assertEqual(counter(0,key,0),["gem_break"])
+            self.assertEqual(counter(0,key,0),[])
+        counter(0,"it_ruby_circlet",2)
+        counter(1,"it_amethyst_bracelet",1)
+        self.assertEqual(counter(0,"it_ruby_circlet",0),["gem_break"])
+        self.assertEqual(counter(1,"it_amethyst_bracelet",0),["gem_break"])
+        counter(1,"it_amethyst_bracelet",1)
+        self.read(mark(1))
+        self.assertEqual(counter(1,"it_amethyst_bracelet",0),[])
 
     def test_shield_then_hit_and_break(self):
         self.assertEqual(self.read(mark(1),mark(11),record("u_link","it_emerald_chestplate"),

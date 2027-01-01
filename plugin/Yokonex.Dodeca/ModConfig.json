@@ -1,0 +1,36 @@
+{
+  "ModId": "Yokonex.Dodeca",
+  "ModName": "Yokonex Dodeca - Native Fish TEST 0.30.2",
+  "ModAuthor": "Yokonex Relay",
+  "ModVersion": "0.30.2",
+  "ModDescription": "Native fish targeting test. Base 0.29.0. Offline 1P. Native battle patterns for Fracture, D20 waves, fish and extra attacks. Spell Floof: native pattern showcase with penalty-only hits and full revives. Native attack visuals and shield checks for extra attacks. Floating Fish companion enemy. FIFO penalty notices with sources for 3 seconds. Shared attack feedback. Internal safe circles, strips, fixed tethers, lingering fields and minions require explicit triggers. Supports optional YokonexLoot penalties. Toggle accessories in the collection. Native visuals. Only equipped locks show other selected locks. F7 keep current, F8 damage meter. Octa: double damage taken, unlimited full revives. Hexa: half damage dealt, converts enrage pulses. Tetra: alternating cleaves and circle waves, 3s warning, penalty on hit, 1 HP with Octa. Icosa: D20 every 10 seconds, relay penalties, other random events local. Stackable White, Gold, Rainbow and Moon Floof Balls: ordinary boss hits only, one penalty each on first damage, 350ms minimum spacing. Money Pouch: one penalty per shop purchase, including skill upgrades, excluding character level ups. YokonexLoot adds seven area potions and four growth items with native counters. Holy Symbol: every five buffs received. Paintbrush: every five debuffs applied to enemies.",
+  "ModDll": "Yokonex.Dodeca.0302.dll",
+  "ModIcon": "",
+  "ModR2RManagedDll32": "",
+  "ModR2RManagedDll64": "",
+  "ModNativeDll32": "",
+  "ModNativeDll64": "",
+  "Tags": [],
+  "CanUnload": false,
+  "HasExports": false,
+  "IsLibrary": false,
+  "ReleaseMetadataFileName": "Sewer56.Update.ReleaseMetadata.json",
+  "IgnoreRegexes": [
+    ".*\\.json"
+  ],
+  "IncludeRegexes": [
+    "\\.deps\\.json",
+    "\\.runtimeconfig\\.json",
+    "ModConfig\\.json"
+  ],
+  "PluginData": {},
+  "IsUniversalMod": false,
+  "ModDependencies": [
+    "RNSReloaded"
+  ],
+  "OptionalDependencies": [],
+  "SupportedAppId": [
+    "rabbitsteel.exe"
+  ],
+  "ProjectUrl": ""
+}

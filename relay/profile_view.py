@@ -26,7 +26,7 @@ def editor(app,ui,apply,new=False,game=False):
     name=field("指令集名称","" if new else old.name)
     code=field("役次元游戏唯一码（可选，扫码时使用）","" if game else old.code)
     caption("事件来源")
-    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件","DDNet · 10 项事件","Rabbit and Steel · 9 项事件"],state="readonly" if game else "disabled",font=(ui.F,10))
+    source=ttk.Combobox(body,values=["自定义事件 · 独立日志","以撒：忏悔+ · 14 项事件","DDNet · 10 项事件","Rabbit and Steel · 11 项事件"],state="readonly" if game else "disabled",font=(ui.F,10))
     source.current(0 if game else ("lines","isaac","ddnet","rabbit").index(old.source))
     source.pack(fill="x")
     panel=ui.box(body)
@@ -47,7 +47,7 @@ def editor(app,ui,apply,new=False,game=False):
         else:
             panel.pack_forget()
             if source.current()==3:
-                hint.config(text="启用 YokonexRelay 并从联动游戏页启动游戏。单人 1P，开局占一格，全伤害 +20%。")
+                hint.config(text="单人 1P。推荐用加载器佩戴魔锁，也可切到原生备用模式使用中继水晶。")
                 return
             if source.current()==2:
                 hint.config(text="读取 DDNet 自动录像。支持进图、死亡、终点及武器命中等。普通冻结立即触发，之后每 3 秒一次，深冻只报一次。录像写入可能延迟。")

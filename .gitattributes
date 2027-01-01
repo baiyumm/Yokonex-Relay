@@ -1,3 +1,6 @@
 * text=auto
 *.cmd text eol=crlf
 *.ico binary
+
+plugin/YokonexLoot/*.csv -text whitespace=cr-at-eol
+plugin/YokonexLoot/*.ini -text whitespace=cr-at-eol

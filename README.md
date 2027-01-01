@@ -2,7 +2,7 @@
 
 把电脑上的游戏事件转成役次元 App 指令。先在电脑上确认事件，再连接手机，最后开启自动联动。
 
-**[下载中继中心（Windows 64 位）](https://github.com/baiyumm/Yokonex-Relay/releases/download/local-v2.14.2/Yokonex-Relay-Local-2.14.2.zip)**　·　[全部下载与更新说明](https://github.com/baiyumm/Yokonex-Relay/releases/latest)　·　[快速上手](#setup)　·　[冷却与排队](#cooldowns)　·　[常见问题](#faq)
+**[下载稳定版 2.14.2（Windows 64 位）](https://github.com/baiyumm/Yokonex-Relay/releases/download/local-v2.14.2/Yokonex-Relay-Local-2.14.2.zip)**　·　[全部下载与更新说明](https://github.com/baiyumm/Yokonex-Relay/releases/latest)　·　[快速上手](#setup)　·　[冷却与排队](#cooldowns)　·　[常见问题](#faq)
 
 适用于 Windows 10 / 11。电脑和手机可以使用不同网络，联动时两端都要联网。无需另外安装 GameHub、Python 或 Node.js。
 
@@ -12,15 +12,15 @@
 
 ## 选游戏，下载需要的文件
 
-所有游戏都要下载上方的中继中心。按下表选择对应插件，只玩 DDNet 时只需主程序。
+当前 main 为 2.20.2 本地测试版，含兔铁魔锁插件 0.30.2 和配套战利品。上方稳定版不含这两个下载，测试版构建方法见 [维护与打包](DEVELOPMENT.md)。按下表选择对应插件，只玩 DDNet 时只需主程序。
 
 | 游戏 | 联动内容 | 额外下载 |
 | --- | --- | --- |
 | 以撒的结合：忏悔+ | 单人 · 14 项。区分受击和资源消耗，支持进房、换层、拾取、交易等 | [以撒插件](https://github.com/baiyumm/Yokonex-Relay/releases/latest/download/yokonex_isaac.zip) |
 | DDNet | 10 项。支持冻结、深冻、传送、命中、死亡和完赛等。可选自动录像或实验性实时记录 | 无需插件 |
-| Rabbit and Steel | 单人 1P · 9 项。每场开战、受击、格挡、阵亡、四类技能和宝石耗尽。开局道具占一格，全伤害 +20% | [中继水晶 Mod](https://github.com/baiyumm/Yokonex-Relay/releases/latest/download/YokonexRelay.zip) |
+| Rabbit and Steel | 单人 1P。本地测试版用 [Reloaded-II](https://github.com/Reloaded-Project/Reloaded-II/releases/latest/download/Setup.exe) 加载魔锁，支持组合玩法、狂暴事件和实伤统计。可在「接入方式」下载选装的役次元战利品，八件基础装备、七种药水和四件成长装备共用「惩罚」事件。不想安装加载器可选原生中继水晶，支持 9 项基础事件，占一格并增伤 20%。两种方式请分开使用 | [备用 · 原生中继水晶](https://github.com/baiyumm/Yokonex-Relay/releases/latest/download/YokonexRelay.zip) |
 
-**各游戏的安装路径、控制台命令、事件表和排错说明都在电脑端「手机联动 → 联动游戏 → 接入方式」。** 找不到游戏时，点卡片上方的左右箭头翻页。
+**各游戏的安装路径、控制台命令、事件表和排错说明都在电脑端「手机联动 → 联动游戏 → 接入方式」。** 本地测试版在对应安装步骤提供浏览器下载按钮，魔锁插件随测试版提供。找不到游戏时，点卡片上方的左右箭头翻页。
 
 <a id="setup"></a>
 
@@ -32,7 +32,7 @@
 
 ### 2. 离线试一次
 
-选中游戏卡片，在右下角点「接入方式」，按步骤配置游戏。点「离线预览」，回到游戏触发一条新事件。左侧「联动记录」出现事件名，就说明电脑已经读到它。「未绑定」也表示读取成功。预览不会发送指令。
+选中游戏卡片，在右下角点「接入方式」，按步骤配置游戏。先为要测试的事件保存指令 ID，再点「离线预览」并回到游戏触发该事件。左侧「联动记录」会显示事件名。清除绑定后，该事件不再显示或入队，重新绑定后只处理新事件。预览不会发送指令。
 
 ### 3. 对齐手机指令
 
@@ -83,7 +83,7 @@
 
 **解压后没有 start.cmd？** 请下载名称以 `Yokonex-Relay-Local-` 开头的成品 ZIP。GitHub 的 Source code 包不含运行环境。
 
-**预览没有事件？** 检查所选游戏和指令集，打开「接入方式 → 排查问题」。预览只读取开启后新增的事件。
+**预览没有事件？** 确认事件已保存指令 ID，检查所选游戏和指令集，打开「接入方式 → 排查问题」。预览只读取开启后新增的事件。
 
 **扫码失败或跳到浏览器？** 核对两端的游戏唯一码，过期后重新生成二维码。自己创建游戏时「启动地址」留空，「游戏教程」可填本页网址。
 

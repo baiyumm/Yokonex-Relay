@@ -23,7 +23,13 @@ def pack(name,items):
     with zipfile.ZipFile(dest) as z:
         assert z.testzip() is None
     print(dest.name, dest.stat().st_size,hashlib.sha256(dest.read_bytes()).hexdigest())
+from package_dodeca import make_download,make_loot_download
+download=make_download(Path(sys.argv[2]) if len(sys.argv)>2 else base/"plugin"/"Yokonex.Dodeca"/"bin"/"Release",out)
+
 def relay():
+    yield download,download.name
+    loot=make_loot_download(base/"plugin"/"YokonexLoot",out)
+    yield loot,loot.name
     yield Path("README.md"),"README.md"
     for p in sorted(Path("relay").iterdir()):
         if p.is_file() and not p.name.startswith("test_") and p.suffix in (".py",".pyw",".mjs",".ico",".csv",".cmd"):
@@ -42,6 +48,6 @@ for n,v in (("mobile_runtime","22.22.0"),("mobile_sdk","3.6.7")):
     assert json.loads((vendor/n/"package.json").read_text("utf8"))["version"]==v
 for n in (".deps/bleak/__init__.py","mobile_lib/segno/__init__.py","mobile_runtime/bin/node.exe","mobile_sdk/index.js"):
     assert (vendor/n).is_file()
-pack("Yokonex-Relay-Local-2.14.2",relay())
+pack("Yokonex-Relay-Local-2.20.2-test",relay())
 pack("YokonexRelay",[(p,p.name) for p in sorted(Path("plugin/YokonexRelay").iterdir()) if p.suffix in (".csv",".ini",".png")])
 pack("yokonex_isaac",[(Path("plugin/yokonex_isaac")/n,n) for n in ("main.lua","metadata.xml")])

@@ -111,7 +111,7 @@ class StartupTests(unittest.TestCase):
             root.tk.call("rename","original_focus","focus")
         press(page,"›")
         press(page,"Rabbit & Steel")
-        self.assertEqual(len(app.mobile.labels),9)
+        self.assertEqual(len(app.mobile.labels),11)
         self.assertEqual(pick.get(),"Rabbit and Steel")
         self.assertEqual(app.mobile.profile.code,"com.baiyumao.rabbitandsteel")
         self.check_rabbit_launch(app.mobile,lambda text:press(page,text))
@@ -130,7 +130,18 @@ class StartupTests(unittest.TestCase):
             root.update_idletasks()
             return win
         win=guide()
-        press(win,"快速接入")
+        press(win,"魔锁加载器")
+        with patch("access_guide.os.startfile") as opened,patch("access_guide.Path.is_file",return_value=True):
+            for button,ending in [("↓ 下载 Reloaded-II","Setup.exe"),("↓ 下载魔锁插件","Yokonex.Dodeca.html"),
+                                  ("↓ 下载役次元战利品","YokonexLoot.html"),
+                                  ("↓ RNSReloaded","rnsreloaded.1.1.23.nupkg"),("↓ SigScan","1.2.14.nupkg"),
+                                  ("↓ Shared Hooks","1.16.3.nupkg")]:
+                press(win,button)
+                self.assertTrue(opened.call_args.args[0].endswith(ending))
+        press(win,"原生备用")
+        with patch("access_guide.os.startfile") as opened:
+            press(win,"↓ 下载中继水晶")
+            self.assertTrue(opened.call_args.args[0].endswith("YokonexRelay.zip"))
         with patch.object(tk.Toplevel,"clipboard_clear"),patch.object(tk.Toplevel,"clipboard_append") as copy:
             press(win,"复制启动参数")
             copy.assert_called_once_with(f'-output "{app.mobile.log}"')
@@ -158,6 +169,12 @@ class StartupTests(unittest.TestCase):
         press(page,"以撒 · 忏悔+")
         root.update_idletasks()
         self.assertEqual(len(app.mobile.labels),14)
+        win=guide()
+        press(win,"快速接入")
+        with patch("access_guide.os.startfile") as opened:
+            press(win,"↓ 下载以撒插件")
+            self.assertTrue(opened.call_args.args[0].endswith("yokonex_isaac.zip"))
+        press(win,"完成")
         press(guide(),"完成")
         self.assertEqual(app.mobile.mapping,{})
 
@@ -206,32 +223,55 @@ class StartupTests(unittest.TestCase):
         first=install("兔铁 1")
         second=install("兔铁 2")
         with patch("tkinter.filedialog.askopenfilename") as choose,patch("subprocess.Popen") as launch:
+            loader=base/"Reloaded-II"/"Reloaded-II.exe"
+            loader.parent.mkdir()
+            loader.touch()
+            rt=base/"runtime9"
+            (rt/"shared"/"Microsoft.WindowsDesktop.App").mkdir(parents=True)
+            (rt/"dotnet.exe").touch()
+            choose.return_value=str(loader)
+            press("启动 MOD 加载器")
+            press("启动 MOD 加载器")
+            choose.assert_called_once()
+            self.assertEqual(launch.call_count,2)
+            self.assertEqual(launch.call_args.args[0],[str(loader)])
+            self.assertEqual(launch.call_args.kwargs["env"]["DOTNET_ROOT_X64"],str(rt))
+            self.assertFalse(config.exists())
+            press("原生备用")
+            launch.reset_mock()
+            choose.reset_mock()
             choose.return_value=str(first)
-            press("启动游戏")
+            press("启动原生版")
             launch.assert_called_once_with([str(first),"-output",str(mobile.log)],cwd=first.parent)
             self.assertEqual(saved_game(config),first)
-            press("启动游戏")
+            press("启动原生版")
             self.assertEqual(launch.call_count,2)
             choose.assert_called_once()
             choose.return_value=""
             press("更改路径")
             self.assertEqual(saved_game(config),first)
             first.unlink()
-            press("启动游戏")
+            press("启动原生版")
             self.assertEqual(launch.call_count,2)
             choose.return_value=str(second)
-            press("启动游戏")
+            press("启动原生版")
             self.assertEqual(saved_game(config),second)
             launch.side_effect=[OSError("not executable"),None]
             first.touch()
             choose.return_value=str(first)
-            press("启动游戏")
+            press("启动原生版")
             self.assertEqual(saved_game(config),first)
             self.assertEqual(launch.call_count,5)
             (first.parent/"Mods"/"YokonexRelay"/"SheetList.csv").unlink()
-            press("启动游戏")
+            press("启动原生版")
             self.assertEqual(launch.call_count,5)
             choose.return_value=str(second)
             press("更改路径")
             self.assertEqual(saved_game(config),second)
             self.assertEqual(launch.call_count,5)
+
+            launch.side_effect=None
+            press("切回魔锁")
+            press("启动 MOD 加载器")
+            self.assertEqual(launch.call_args.args[0],[str(loader)])
+            self.assertEqual(saved_game(config),second)
